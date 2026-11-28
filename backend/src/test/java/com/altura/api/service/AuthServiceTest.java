@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AuthServiceTest {
     private AuthService service;
+    private FakeAuthRepository repository;
 
     @BeforeEach
     void setUp() {
@@ -35,7 +36,8 @@ class AuthServiceTest {
                 "HmacSHA256");
         JwtTokenService tokens = new JwtTokenService(
                 new NimbusJwtEncoder(new ImmutableSecret<SecurityContext>(key)), "altura-api", 15);
-        service = new AuthService(new FakeAuthRepository(), new BCryptPasswordEncoder(), tokens, 7);
+        repository = new FakeAuthRepository();
+        service = new AuthService(repository, new BCryptPasswordEncoder(), tokens, 7);
     }
 
     @Test
@@ -65,6 +67,48 @@ class AuthServiceTest {
         assertThatThrownBy(() -> service.register(request))
                 .isInstanceOfSatisfying(ApiException.class,
                         exception -> assertThat(exception.status().value()).isEqualTo(409));
+    }
+
+    // AUTH-03: login com senha incorreta
+    @Test
+    void rejectsLoginWithIncorrectPassword() {
+        service.register(new RegisterRequest(
+                "startup@altura.local", "Startup123", "startup", "Marina Costa"));
+
+        assertThatThrownBy(() -> service.login(
+                new LoginRequest("startup@altura.local", "SenhaErrada123")))
+                .isInstanceOf(ApiException.class);
+    }
+
+    // AUTH-04: login com e-mail inexistente
+    @Test
+    void rejectsLoginWithUnknownEmail() {
+        assertThatThrownBy(() -> service.login(
+                new LoginRequest("inexistente@altura.local", "Startup123")))
+                .isInstanceOf(ApiException.class);
+    }
+
+    // AUTH-05: cadastro com dados inválidos (e-mail em branco)
+    @Test
+    void rejectsRegistrationWithInvalidData() {
+        RegisterRequest invalidRequest = new RegisterRequest(
+                "", "Startup123", "startup", "Marina Costa");
+
+        assertThatThrownBy(() -> service.register(invalidRequest))
+                .isInstanceOf(ApiException.class);
+    }
+
+    // AUTH-06: renovação com refresh token expirado
+    @Test
+    void rejectsExpiredRefreshToken() {
+        AuthTokenResponse created = service.register(new RegisterRequest(
+                "startup@altura.local", "Startup123", "startup", "Marina Costa"));
+
+        // Expira os tokens no repositório falso, sem esperar dias nem alterar o relógio.
+        repository.expireAllRefreshTokens();
+
+        assertThatThrownBy(() -> service.refresh(created.refreshToken()))
+                .isInstanceOf(ApiException.class);
     }
 
     private static final class FakeAuthRepository implements AuthRepository {
@@ -107,6 +151,11 @@ class AuthServiceTest {
             Token token = tokens.remove(tokenHash);
             return token == null || !token.expiresAt().isAfter(now)
                     ? Optional.empty() : Optional.of(token.userId());
+        }
+
+        void expireAllRefreshTokens() {
+            Instant past = Instant.EPOCH;
+            tokens.replaceAll((hash, token) -> new Token(token.userId(), past));
         }
 
         @Override

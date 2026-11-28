@@ -111,6 +111,11 @@ public class FeedService {
     }
 
     @Transactional
+    public FeedCommentResponse addComment(UUID userId, long postId, CreateCommentRequest request) {
+        return comment(userId, postId, request);
+    }
+
+    @Transactional
     public void delete(UUID userId, long postId) {
         requireMember(userId);
         String imageKey = repository.findOwnedImageKey(userId, postId);
