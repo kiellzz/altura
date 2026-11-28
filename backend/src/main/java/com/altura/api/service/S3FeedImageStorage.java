@@ -56,7 +56,7 @@ public class S3FeedImageStorage implements FeedImageStorage {
         if (isBlank(endpoint) || isBlank(accessKey) || isBlank(secretKey) || this.bucket.isBlank()) {
             this.client = null;
             this.presigner = null;
-            LOGGER.warn("Neon Object Storage não configurado; uploads de imagens do feed estão desativados.");
+            LOGGER.warn("Neon Object Storage não configurado; uploads de imagens estão desativados.");
             return;
         }
 
@@ -82,9 +82,18 @@ public class S3FeedImageStorage implements FeedImageStorage {
 
     @Override
     public String store(UUID ownerId, MultipartFile file) {
+        return store(ownerId, file, "feed", "Selecione uma imagem para a publicação.");
+    }
+
+    @Override
+    public String storeConversationImage(UUID ownerId, MultipartFile file) {
+        return store(ownerId, file, "conversations", "Selecione uma imagem para a conversa.");
+    }
+
+    private String store(UUID ownerId, MultipartFile file, String namespace, String emptyFileMessage) {
         requireConfigured();
         if (file == null || file.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Selecione uma imagem para a publicação.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, emptyFileMessage);
         }
         if (file.getSize() > MAX_IMAGE_BYTES) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
@@ -107,7 +116,7 @@ public class S3FeedImageStorage implements FeedImageStorage {
             throw new ApiException(HttpStatus.BAD_REQUEST, "O arquivo enviado não é uma imagem válida.");
         }
 
-        String key = "feed/" + ownerId + "/" + UUID.randomUUID() + "." + extension;
+        String key = namespace + "/" + ownerId + "/" + UUID.randomUUID() + "." + extension;
         try {
             client.putObject(PutObjectRequest.builder()
                             .bucket(bucket)
@@ -118,7 +127,7 @@ public class S3FeedImageStorage implements FeedImageStorage {
                     RequestBody.fromBytes(bytes));
             return key;
         } catch (RuntimeException exception) {
-            LOGGER.error("Falha ao enviar imagem do feed para o Object Storage.", exception);
+            LOGGER.error("Falha ao enviar imagem para o Object Storage (namespace={}).", namespace, exception);
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
                     "O armazenamento de imagens está indisponível. Tente novamente em instantes.");
         }
@@ -160,7 +169,7 @@ public class S3FeedImageStorage implements FeedImageStorage {
     private void requireConfigured() {
         if (client == null || presigner == null) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Configure o Neon Object Storage para publicar imagens.");
+                    "Configure o Neon Object Storage para enviar imagens.");
         }
     }
 

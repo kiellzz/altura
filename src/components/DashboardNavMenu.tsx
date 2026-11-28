@@ -1,12 +1,20 @@
-import { LayoutDashboard, Menu, MessageCircle, Megaphone, Rocket, Settings, Sparkles, X } from 'lucide-react'
+import { LayoutDashboard, Menu, MessageCircle, Megaphone, Rocket, Settings, Sparkles, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/useAuth'
+import { QuickActionAsset, type QuickActionAssetName } from './QuickActionAsset'
 
-const commonItems = [
+interface DashboardNavItem {
+  href: string
+  label: string
+  icon: LucideIcon
+  artwork?: QuickActionAssetName
+}
+
+const commonItems: DashboardNavItem[] = [
   { href: '/app', label: 'Painel', icon: LayoutDashboard },
-  { href: '/feed', label: 'Feed de tração', icon: Megaphone },
-  { href: '/conversas', label: 'Conexões e conversas', icon: MessageCircle },
-  { href: '/editar-perfil', label: 'Editar perfil', icon: Settings },
+  { href: '/feed', label: 'Feed de tração', icon: Megaphone, artwork: 'traction' },
+  { href: '/conversas', label: 'Conexões e conversas', icon: MessageCircle, artwork: 'conversations' },
+  { href: '/editar-perfil', label: 'Editar perfil', icon: Settings, artwork: 'editProfile' },
 ]
 
 export function DashboardNavMenu() {
@@ -14,9 +22,14 @@ export function DashboardNavMenu() {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const pathname = window.location.pathname
-  const items = usuario?.tipo === 'investidor'
+  const items: DashboardNavItem[] = usuario?.tipo === 'investidor'
     ? [...commonItems.slice(0, 2), { href: '/explorar-rodadas', label: 'Explorar rodadas', icon: Rocket }, ...commonItems.slice(2)]
-    : [{ href: '/app/intelligence', label: 'Altura Intelligence (BETA)', icon: Sparkles }, ...commonItems.slice(0, 2), { href: '/rodadas', label: 'Gerenciar rodada', icon: Rocket }, ...commonItems.slice(2)]
+    : [
+        { href: '/app/intelligence', label: 'Altura Intelligence (BETA)', icon: Sparkles, artwork: 'intelligence' },
+        ...commonItems.slice(0, 2),
+        { href: '/rodadas', label: 'Gerenciar rodada', icon: Rocket, artwork: 'funding' },
+        ...commonItems.slice(2),
+      ]
 
   useEffect(() => {
     if (!open) return
@@ -53,7 +66,7 @@ export function DashboardNavMenu() {
         <nav id="dashboard-main-navigation" className="dashboard-nav-popover" aria-label="Navegação principal">
           <p className="dashboard-nav-title">Navegação</p>
           <div className="dashboard-nav-links">
-            {items.map(({ href, label, icon: Icon }) => {
+            {items.map(({ href, label, icon: Icon, artwork }) => {
               const active = pathname === href
               return (
                 <a
@@ -63,7 +76,9 @@ export function DashboardNavMenu() {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setOpen(false)}
                 >
-                  <span className="dashboard-nav-link-icon"><Icon size={18} aria-hidden="true" /></span>
+                  {usuario?.tipo === 'startup' && artwork
+                    ? <QuickActionAsset name={artwork} compact />
+                    : <span className="dashboard-nav-link-icon"><Icon size={18} aria-hidden="true" /></span>}
                   <span>{label}</span>
                 </a>
               )

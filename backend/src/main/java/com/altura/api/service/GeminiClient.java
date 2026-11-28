@@ -51,6 +51,10 @@ public class GeminiClient {
     }
 
     public String generateStructuredAnalysis(String prompt) {
+        return generateStructuredAnalysis(prompt, null);
+    }
+
+    public String generateStructuredAnalysis(String prompt, Map<String, ?> responseSchema) {
         if (!isConfigured()) {
             throw new ApiException(
                     HttpStatus.SERVICE_UNAVAILABLE,
@@ -61,18 +65,18 @@ public class GeminiClient {
 
         // Tenta primeiro com JSON mode ativo; se o modelo não suportar (400), tenta sem.
         try {
-            return callGemini(prompt, true);
+            return callGemini(prompt, true, responseSchema);
         } catch (ApiException e) {
             // 400 pode indicar modelo sem suporte a responseMimeType=application/json
             if (e.status() == HttpStatus.BAD_REQUEST) {
                 log.warn("JSON mode rejeitado pelo modelo {}. Tentando sem responseMimeType...", model);
-                return callGemini(prompt, false);
+                return callGemini(prompt, false, null);
             }
             throw e;
         }
     }
 
-    private String callGemini(String prompt, boolean jsonMode) {
+    private String callGemini(String prompt, boolean jsonMode, Map<String, ?> responseSchema) {
         String url = API_BASE + model + ":generateContent";
 
         try {
@@ -84,6 +88,7 @@ public class GeminiClient {
             }
             if (jsonMode) {
                 generationConfig.put("responseMimeType", "application/json");
+                if (responseSchema != null) generationConfig.put("responseJsonSchema", responseSchema);
             }
 
             Map<String, Object> requestBody = Map.of(

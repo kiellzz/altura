@@ -44,10 +44,12 @@ O frontend é uma SPA em **React 19 + TypeScript**; o **Spring Boot 3** cuida de
 - **Indicadores reais:** os painéis usam rodadas, conexões e investimentos efetivamente registrados, sem números simulados.
 - **Atualização em tempo real:** mensagens, conexões, propostas, notificações e alterações de rodada são propagadas por WebSocket.
 - **Feed de tração:** publicações com categorias, métrica em destaque, imagem ou vídeo do YouTube, curtidas e comentários.
+- **Imagens nas conversas:** envio de JPG, PNG ou WebP com compressão automática, legenda opcional, armazenamento privado e atualização em tempo real.
+- **Contas de demonstração protegidas:** os dois perfis oficiais de teste e a rodada da startup ficam disponíveis em modo somente leitura; o painel oferece um botão para reiniciar investimentos, propostas, mensagens e conexões criados entre eles.
 
-### Imagens do feed
+### Imagens do feed e das conversas
 
-As imagens ficam em um bucket privado do **Neon Object Storage** (o banco guarda só a chave) e são servidas por URL assinada temporária. Antes do upload, o navegador reduz a imagem para no máximo 1600 px e converte para WebP (meta ~500 KB, limite 1 MB). O backend revalida MIME, assinatura binária e tamanho.
+As imagens ficam em um bucket privado do **Neon Object Storage** (o banco guarda só a chave) e são servidas por URL assinada temporária. Antes do upload, o navegador reduz a imagem para no máximo 1600 px e converte para WebP (meta ~500 KB, limite 1 MB). O backend revalida MIME, assinatura binária e tamanho. Imagens de conversas são acessíveis somente depois da autenticação e da validação de que o usuário participa da conexão.
 
 Variáveis necessárias em `backend/.env` (nunca no frontend):
 

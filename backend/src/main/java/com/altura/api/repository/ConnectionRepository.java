@@ -20,7 +20,8 @@ public interface ConnectionRepository {
     ConnectionResponse createHello(UUID startupUserId, CreateHelloConnectionRequest request);
     boolean updateStatus(long connectionId, UUID startupUserId, String status);
     List<MessageResponse> messages(long connectionId, UUID viewerId);
-    MessageResponse addMessage(long connectionId, UUID senderId, String content);
+    MessageResponse addMessage(long connectionId, UUID senderId, String content, String imageKey);
+    List<String> messageImageKeys(long connectionId);
     default boolean hasAcceptedProposal(long connectionId) { return false; }
     boolean delete(long connectionId, UUID userId);
 }

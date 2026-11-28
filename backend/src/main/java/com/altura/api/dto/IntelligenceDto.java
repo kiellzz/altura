@@ -1,6 +1,7 @@
 package com.altura.api.dto;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -162,8 +163,16 @@ public class IntelligenceDto {
             String notaConcorrentesFontes,
             List<String> potenciaisVantagensCompetitivas,
             List<String> riscosMercado,
-            List<String> oportunidadesPosicionamento
-    ) {}
+            List<String> oportunidadesPosicionamento,
+            @JsonInclude(JsonInclude.Include.NON_NULL) List<CompetitorToWatch> concorrentesParaAcompanhar
+    ) {
+        public CompetitiveIntelligence withCompetitors(List<CompetitorToWatch> competitors) {
+            return new CompetitiveIntelligence(contextualizacaoNicho, concorrentesIdentificados, notaConcorrentesFontes,
+                    potenciaisVantagensCompetitivas, riscosMercado, oportunidadesPosicionamento, competitors);
+        }
+    }
+
+    public record CompetitorToWatch(String nome, String descricao) {}
 
     public record StrategicRecommendation(
             String prioridade,

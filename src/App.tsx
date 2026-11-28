@@ -23,6 +23,7 @@ const ExplorarRodadasPage = lazy(() => import('./components/ExplorarRodadasPage'
 const RoundsManagementPage = lazy(() => import('./components/RoundsManagementPage').then((module) => ({ default: module.RoundsManagementPage })))
 const FeedPage = lazy(() => import('./components/FeedPage').then((module) => ({ default: module.FeedPage })))
 const StartupPublicProfilePage = lazy(() => import('./components/StartupPublicProfilePage').then((module) => ({ default: module.StartupPublicProfilePage })))
+const InvestorPublicProfilePage = lazy(() => import('./components/InvestorPublicProfilePage').then((module) => ({ default: module.InvestorPublicProfilePage })))
 const ConversationsPage = lazy(() => import('./components/ConversationsPage').then((module) => ({ default: module.ConversationsPage })))
 const IntelligencePage = lazy(() => import('./components/IntelligencePage').then((module) => ({ default: module.IntelligencePage })))
 
@@ -48,7 +49,7 @@ export default function App() {
   ) : route.page === 'onboarding' ? (
     <OnboardingPage onComplete={() => navigate('/app')} />
   ) : route.page === 'edit-profile' ? (
-    <EditProfilePage onCancel={() => navigate('/app')} onSave={() => navigate('/app')} />
+    <EditProfilePage onCancel={() => navigate('/app')} onSave={() => navigate('/app')} onDeleted={() => navigate('/onboarding?aviso=perfil-excluido')} />
   ) : route.page === 'explorar-rodadas' ? (
     <ExplorarRodadasPage onBack={() => navigate('/app')} />
   ) : route.page === 'manage-rounds' ? (
@@ -57,6 +58,8 @@ export default function App() {
     <FeedPage onBack={() => navigate('/app')} onOpenStartup={(userId) => navigate(`/startups/${userId}`)} />
   ) : route.page === 'startup-profile' ? (
     <StartupPublicProfilePage startupUserId={route.userId} postId={route.postId} onBack={() => navigate('/feed')} onOpenConversations={() => navigate('/conversas')} />
+  ) : route.page === 'investor-profile' ? (
+    <InvestorPublicProfilePage investorUserId={route.userId} onBack={() => navigate('/feed')} />
   ) : route.page === 'conversations' ? (
     <ConversationsPage onBack={() => navigate('/app')} onOpenStartup={(userId) => navigate(`/startups/${userId}`)} />
   ) : route.page === 'intelligence' ? (

@@ -1,0 +1,27 @@
+.dashboard-shell:is(.feed-page, .public-profile-page),
+.round-filters {
+  --feed-panel: #fff;
+  --feed-underlay: #f7f7fc;
+  --feed-inset: #eef0fb;
+  --feed-active: #e8e9fc;
+  --feed-line: #dfe1ef;
+  --feed-text: #25263f;
+  --feed-muted: #61637f;
+  --feed-accent: #474abe;
+  --feed-focus: #686ae3;
+  --feed-hero-bg: linear-gradient(115deg, #eeefff, #f8f9ff 77%);
+}
+
+html[data-theme='dark'] .dashboard-shell:is(.feed-page, .public-profile-page),
+html[data-theme='dark'] .round-filters {
+  --feed-panel: #181a2d;
+  --feed-underlay: #131526;
+  --feed-inset: #22253c;
+  --feed-active: #272a4b;
+  --feed-line: #30324b;
+  --feed-text: #f0f1fc;
+  --feed-muted: #a6a7c4;
+  --feed-accent: #c4c7fb;
+  --feed-focus: #8b8fed;
+  --feed-hero-bg: linear-gradient(112deg, #252955, #1c1f39 63%, #191b30);
+}

@@ -1,0 +1,49 @@
+@import './NetworkTheme.css';
+
+.feed-art { display: inline-grid; flex: 0 0 auto; place-items: center; }
+.feed-art img { display: block; max-width: 100%; height: auto; }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-author strong { white-space: normal; overflow-wrap: anywhere; color: var(--feed-text); font-size: 1rem; }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-category { display: inline-flex; gap: 6px; align-items: center; margin-top: 13px; padding: 3px 8px; background: var(--feed-inset); color: var(--feed-accent); letter-spacing: 0; text-transform: none; }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-category:is([data-category='rodada'], [data-category='insight']) { background: var(--feed-active); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-content { margin-top: 9px; color: var(--feed-text); font-size: .925rem; line-height: 1.67; }
+.feed-hashtag { color: var(--feed-accent); font-weight: 700; }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-media { margin: 14px 0 0; border: 0; border-radius: 11px; background: var(--feed-underlay); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-media > img { max-height: min(600px, 68vh); height: auto; object-fit: contain; }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-metric > div { min-width: 0; overflow-wrap: anywhere; }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-metric div > span { color: var(--feed-muted); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-metric strong { color: var(--feed-text); font-variant-numeric: tabular-nums; }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-actions, .dashboard-shell:is(.feed-page, .startup-public-page) .feed-comments { margin-inline: calc(-1 * clamp(15px, 2.4vw, 24px)); border-color: var(--feed-line); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-actions button + button { border-left: 0; }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-actions button:hover { background: var(--feed-inset); color: var(--feed-accent); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-actions .is-liked { color: var(--feed-accent); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-comments { background: var(--feed-underlay); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-comment > div:last-child { background: var(--feed-inset); color: var(--feed-text); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-comment p span { color: var(--feed-muted); }
+
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post {
+  min-width: 0;
+  border: 1px solid var(--feed-line);
+  border-radius: 16px;
+  padding: clamp(15px, 2vw, 21px) clamp(15px, 2.4vw, 24px) 0;
+  background: var(--feed-panel);
+  box-shadow: 0 9px 30px rgb(7 10 29 / .12);
+}
+.dashboard-shell.startup-public-page .startup-profile-post--highlighted {
+  border-color: var(--feed-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--feed-focus) 18%, transparent);
+  animation: profile-post-highlight .8s ease-out;
+}
+@keyframes profile-post-highlight { from { background-color: var(--feed-active); } }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-avatar { border-color: var(--feed-line); background: var(--feed-inset); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-role { padding: 3px 7px; background: var(--feed-inset); color: var(--feed-accent); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-header .feed-avatar { width: 51px; height: 51px; border-radius: 13px; }
+.dashboard-shell:is(.feed-page, .startup-public-page) :is(.feed-post-author p, .feed-post-stats, .feed-post-actions button) { color: var(--feed-muted); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-post :is(button, a, .zoomable-image):focus-visible { outline: 2px solid var(--feed-focus); outline-offset: -2px; }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-metric { padding: 9px 12px; background: var(--feed-hero-bg); border-color: var(--feed-line); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-comment-form input { border-color: var(--feed-line); background: var(--feed-underlay); color: var(--feed-text); }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-comment-form input::placeholder { color: var(--feed-muted); opacity: 1; }
+.dashboard-shell:is(.feed-page, .startup-public-page) .feed-comment-form input:focus { border-color: var(--feed-focus); box-shadow: 0 0 0 2px color-mix(in srgb, var(--feed-focus) 26%, transparent); }
+
+@media (max-width: 560px) {
+  .dashboard-shell:is(.feed-page, .startup-public-page) .feed-post-actions button { gap: 4px; font-size: .72rem; }
+}

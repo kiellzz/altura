@@ -30,7 +30,8 @@ export interface MessageData {
   id: number
   remetenteId: string
   remetenteNome: string
-  conteudo: string
+  conteudo: string | null
+  imagemUrl: string | null
   criadoEm: string
   lida: boolean
 }
@@ -78,7 +79,16 @@ export function carregarMensagens(connectionId: number) {
   return apiRequest<MessageData[]>(`/connections/${connectionId}/messages`)
 }
 
-export function enviarMensagem(connectionId: number, conteudo: string) {
+export function enviarMensagem(connectionId: number, conteudo: string, imagem?: File | null) {
+  if (imagem) {
+    const body = new FormData()
+    body.append('message', new Blob([JSON.stringify({ conteudo })], { type: 'application/json' }))
+    body.append('image', imagem, imagem.name)
+    return apiRequest<MessageData>(`/connections/${connectionId}/messages`, {
+      method: 'POST',
+      body,
+    })
+  }
   return apiRequest<MessageData>(`/connections/${connectionId}/messages`, {
     method: 'POST',
     body: JSON.stringify({ conteudo }),

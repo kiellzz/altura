@@ -1,16 +1,22 @@
-import { Bell, Briefcase, CheckCheck, Eye, Heart, LogOut, Megaphone, MessageCircle, Rocket, Settings, Sparkles, Trash2, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { Bell, CheckCheck, Heart, MessageCircle, Trash2, UserPlus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import genericInvestorImage from '../assets/generic_Investor.png'
 import genericStartupImage from '../assets/generic_Startup.png'
-import { signOut } from '../auth/authApi'
+import roundsArtwork from '../assets/overview/open-rounds.svg?no-inline'
+import capitalArtwork from '../assets/overview/raised-capital.svg?no-inline'
+import notificationsArtwork from '../assets/overview/notifications.svg?no-inline'
+import connectionsArtwork from '../assets/quick-actions/conversations.svg?no-inline'
 import { useAuth } from '../auth/useAuth'
 import { carregarNotificacoes, contarNotificacoesNaoLidas, excluirTodasNotificacoes, marcarNotificacaoComoLida, marcarTodasNotificacoesComoLidas, type NotificationData } from '../lib/notificationApi'
+import { resetarDemo } from '../lib/demoApi'
+import { traduzirErroApi } from '../lib/apiErrors'
 import { subscribeRealtime } from '../lib/realtime'
 import { carregarResumoDashboard, type DashboardSummaryData } from '../lib/roundApi'
-import { Brand } from './Brand'
-import { DashboardNavMenu } from './DashboardNavMenu'
-import { ExcluirPerfilButton } from './ExcluirPerfil'
-import { ThemeToggle } from './ThemeToggle'
+import { DashboardArtwork } from './DashboardArtwork'
+import { OverviewMetricValue } from './OverviewMetricValue'
+import { QuickActionAsset } from './QuickActionAsset'
+import { useToast } from './ToastProvider'
+import { WorkspaceHeader } from './WorkspaceHeader'
 
 interface AppPlaceholderProps {
   /** Chamado após a exclusão do perfil com sucesso (leva o usuário ao /onboarding). */
@@ -24,6 +30,8 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
   const [unreadCount, setUnreadCount] = useState(0)
   const [notificationsLoading, setNotificationsLoading] = useState(true)
   const [summary, setSummary] = useState<DashboardSummaryData | null>(null)
+  const [resettingDemo, setResettingDemo] = useState(false)
+  const { showError } = useToast()
 
   const refreshNotifications = useCallback(async (silent = false) => {
     if (!silent) setNotificationsLoading(true)
@@ -90,34 +98,34 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
     }
   }
 
+  const resetDemo = async () => {
+    if (!usuario?.demo || resettingDemo) return
+    if (!window.confirm('Resetar a demonstração? Investimentos, propostas, mensagens e conexões entre as duas contas de teste voltarão ao estado inicial.')) return
+    setResettingDemo(true)
+    try {
+      await resetarDemo()
+      window.localStorage.removeItem(`altura:simulated-paid-proposals:${usuario.id}`)
+      window.location.reload()
+    } catch (error) {
+      showError(traduzirErroApi(error))
+      setResettingDemo(false)
+    }
+  }
+
   return (
-    <main id="conteudo" className="dashboard-shell">
-      <header className="dashboard-header">
-        <div className="dashboard-header-content">
-          <div className="dashboard-brand">
-            <DashboardNavMenu />
-            <Brand />
-            <div className="dashboard-user-info">
-              <p className="kicker">Painel Altura</p>
-              <h1>Olá, {usuario?.nome || 'bem-vindo(a)'}</h1>
-            </div>
-          </div>
-          <div className="dashboard-actions">
-            <ThemeToggle />
-            <a className="button button-ghost button-compact" href="/editar-perfil">
-              <Settings size={18} aria-hidden="true" />
-              <span>Editar perfil</span>
-            </a>
-            <ExcluirPerfilButton onExcluido={onExcluido} />
-            <button className="button button-outline button-compact" type="button" onClick={() => void signOut()}>
-              <LogOut size={18} aria-hidden="true" />
-              <span>Sair</span>
-            </button>
-          </div>
-        </div>
-      </header>
+    <main id="conteudo" className="dashboard-shell dashboard-shell--workspace">
+      <WorkspaceHeader onExcluido={onExcluido} onResetDemo={() => void resetDemo()} resettingDemo={resettingDemo} />
 
       <div className="dashboard-content">
+        <section className="workspace-welcome" aria-labelledby="workspace-welcome-title">
+          <p className="workspace-welcome-context">{isStartup ? 'Painel da startup' : 'Painel do investidor'}</p>
+          <h1 id="workspace-welcome-title">Olá, {usuario?.nome.trim() || 'bem-vindo(a)'}</h1>
+          <p className="workspace-welcome-description">
+            {isStartup
+              ? 'Acompanhe sua captação, sua tração e as conversas com investidores.'
+              : 'Encontre rodadas de captação e acompanhe suas conexões com startups.'}
+          </p>
+        </section>
         <section className="dashboard-section">
           <div className="section-header">
             <h2>Visão geral</h2>
@@ -129,39 +137,28 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
           </div>
 
           <div className="stats-grid">
-            <div className="stat-card">
-              <div className="stat-icon stat-icon-navy">
-                {isStartup ? <Briefcase size={24} aria-hidden="true" /> : <Users size={24} aria-hidden="true" />}
-              </div>
-              <div className="stat-content">
-                <p className="stat-label">{isStartup ? 'Rodadas abertas' : 'Conexões'}</p>
-                <p className="stat-value">{summary?.quantidadePrincipal ?? 0}</p>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon stat-icon-teal">
-                <TrendingUp size={24} aria-hidden="true" />
-              </div>
-              <div className="stat-content">
-                <p className="stat-label">{isStartup ? 'Valor captado' : 'Investimentos'}</p>
-                <p className="stat-value">
-                  {formatarMoeda(summary?.valorTotal ?? 0)}
-                </p>
-              </div>
-            </div>
-
-            <button className="stat-card notification-stat-card" type="button" onClick={() => document.querySelector('#notificacoes')?.scrollIntoView({ behavior: 'smooth' })}>
-              <div className="stat-icon stat-icon-navy">
-                <Bell size={24} aria-hidden="true" />
-              </div>
-              <div className="stat-content">
-                <p className="stat-label">Notificações</p>
-                <p className="stat-value">{unreadCount}</p>
-                <small>{unreadCount === 1 ? '1 nova interação' : `${unreadCount} novas interações`}</small>
-              </div>
-              {unreadCount > 0 && <span className="notification-stat-dot" aria-hidden="true" />}
-            </button>
+            <OverviewCard
+              label={isStartup ? 'Rodadas abertas' : 'Conexões'}
+              value={summary?.quantidadePrincipal ?? 0}
+              artwork={isStartup ? roundsArtwork : connectionsArtwork}
+            />
+            <OverviewCard
+              label={isStartup ? 'Valor captado' : 'Investimentos'}
+              value={summary?.valorTotal ?? 0}
+              artwork={capitalArtwork}
+              format={formatarMoeda}
+              capital
+            />
+            <OverviewCard
+              label="Notificações"
+              value={unreadCount}
+              artwork={notificationsArtwork}
+              caption={unreadCount === 1 ? '1 nova interação' : `${unreadCount} novas interações`}
+              unread={unreadCount > 0}
+              onClick={() => document.querySelector('#notificacoes')?.scrollIntoView({
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+              })}
+            />
           </div>
         </section>
 
@@ -189,9 +186,7 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
           <div className={`quick-actions ${isStartup ? 'quick-actions--startup' : 'quick-actions--investor'}`}>
             {isStartup && (
               <a className="quick-action-card quick-action-card--intelligence" href="/app/intelligence">
-                <div className="quick-action-icon quick-action-icon--intelligence">
-                  <Sparkles size={24} aria-hidden="true" />
-                </div>
+                <QuickActionAsset name="intelligence" />
                 <div className="quick-action-content">
                   <div className="quick-action-title-row">
                     <h3>Altura Intelligence</h3>
@@ -203,9 +198,7 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
             )}
 
             <a className="quick-action-card" href="/feed">
-              <div className="quick-action-icon">
-                <Megaphone size={24} aria-hidden="true" />
-              </div>
+              <QuickActionAsset name="traction" />
               <div className="quick-action-content">
                 <h3>Feed de tração</h3>
                 <p>{isStartup ? 'Publique avanços e acompanhe a rede' : 'Busque startups e sinais de tração'}</p>
@@ -213,9 +206,7 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
             </a>
 
             <a className="quick-action-card" href="/conversas">
-              <div className="quick-action-icon">
-                <MessageCircle size={24} aria-hidden="true" />
-              </div>
+              <QuickActionAsset name="conversations" />
               <div className="quick-action-content">
                 <h3>Conexões e conversas</h3>
                 <p>{isStartup ? 'Responda investidores e converse' : 'Acompanhe propostas e negociações'}</p>
@@ -223,9 +214,7 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
             </a>
 
             {!isStartup && <a className="quick-action-card" href="/explorar-rodadas">
-              <div className="quick-action-icon">
-                <Users size={24} aria-hidden="true" />
-              </div>
+              <QuickActionAsset name="funding" />
               <div className="quick-action-content">
                 <h3>Explorar rodadas</h3>
                 <p>Encontre oportunidades</p>
@@ -233,9 +222,7 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
             </a>}
 
             {isStartup && usuario && <a className="quick-action-card" href={`/startups/${encodeURIComponent(usuario.id)}`}>
-              <div className="quick-action-icon">
-                <Eye size={24} aria-hidden="true" />
-              </div>
+              <QuickActionAsset name="profile" />
               <div className="quick-action-content">
                 <h3>Ver perfil</h3>
                 <p>Confira sua apresentação pública</p>
@@ -243,17 +230,15 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
             </a>}
 
             {isStartup && <a className="quick-action-card" href="/rodadas">
-              <div className="quick-action-icon"><Rocket size={24} aria-hidden="true" /></div>
+              <QuickActionAsset name="funding" />
               <div className="quick-action-content"><h3>Gerenciar rodada</h3><p>Abra, edite e acompanhe captações</p></div>
             </a>}
 
             <a className="quick-action-card" href="/editar-perfil">
-              <div className="quick-action-icon">
-                <Settings size={24} aria-hidden="true" />
-              </div>
+              <QuickActionAsset name="editProfile" />
               <div className="quick-action-content">
                 <h3>Editar perfil</h3>
-                <p>Atualize suas informações</p>
+                <p>{usuario?.demo ? 'Consulte os dados protegidos da demonstração' : 'Atualize suas informações'}</p>
               </div>
             </a>
           </div>
@@ -261,6 +246,34 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
       </div>
     </main>
   )
+}
+
+function OverviewCard({ label, value, artwork, format, capital, caption, unread, onClick }: {
+  label: string
+  value: number
+  artwork: string
+  format?: (value: number) => string
+  capital?: boolean
+  caption?: string
+  unread?: boolean
+  onClick?: () => void
+}) {
+  const content = (
+    <>
+      <div className="stat-content">
+        <p className="stat-label">{label}</p>
+        <OverviewMetricValue value={value} format={format} />
+        {caption && <small>{caption}</small>}
+      </div>
+      <DashboardArtwork src={artwork} size={112} className="overview-art">
+        {unread && <span className="overview-notification-dot" />}
+      </DashboardArtwork>
+    </>
+  )
+
+  return onClick
+    ? <button className="stat-card notification-stat-card" type="button" onClick={onClick}>{content}</button>
+    : <div className={capital ? 'stat-card stat-card--capital' : 'stat-card'}>{content}</div>
 }
 
 function NotificationCenter({ notifications, loading, onRead, startupUserId }: { notifications: NotificationData[]; loading: boolean; onRead: (notification: NotificationData) => void; startupUserId?: string }) {
@@ -306,6 +319,8 @@ function relativeTime(value: string) {
   return 'agora'
 }
 
+const currencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+
 function formatarMoeda(value: number) {
-  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(value)
+  return currencyFormatter.format(value)
 }

@@ -10,6 +10,7 @@ import com.altura.api.exception.ApiException;
 import com.altura.api.service.ConnectionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -20,7 +21,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URI;
 import java.util.List;
@@ -69,12 +72,21 @@ public class ConnectionController {
         return service.messages(subject(jwt), connectionId);
     }
 
-    @PostMapping("/{connectionId}/messages")
+    @PostMapping(value = "/{connectionId}/messages", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<MessageResponse> sendMessage(@AuthenticationPrincipal Jwt jwt,
                                                 @PathVariable long connectionId,
                                                 @Valid @RequestBody SendMessageRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(service.sendMessage(subject(jwt), connectionId, request));
+    }
+
+    @PostMapping(value = "/{connectionId}/messages", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ResponseEntity<MessageResponse> sendMessageWithImage(@AuthenticationPrincipal Jwt jwt,
+                                                         @PathVariable long connectionId,
+                                                         @Valid @RequestPart("message") SendMessageRequest request,
+                                                         @RequestPart("image") MultipartFile image) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(service.sendMessageWithImage(subject(jwt), connectionId, request, image));
     }
 
     @DeleteMapping("/{connectionId}")

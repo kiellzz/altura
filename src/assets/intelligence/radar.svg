@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="rim" x1="16" y1="13" x2="75" y2="81" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D4CBFF"/>
+      <stop offset=".52" stop-color="#8B85EB"/>
+      <stop offset="1" stop-color="#5044A6"/>
+    </linearGradient>
+    <linearGradient id="face" x1="22" y1="19" x2="69" y2="73" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5A55A7"/>
+      <stop offset="1" stop-color="#252451"/>
+    </linearGradient>
+    <linearGradient id="sweep" x1="46" y1="49" x2="62" y2="21" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A49AFF" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#BAAFFE" stop-opacity=".68"/>
+    </linearGradient>
+  </defs>
+  <circle cx="50" cy="51" r="34" fill="#38276E"/>
+  <circle cx="46" cy="45" r="34" fill="url(#rim)" stroke="#DAD2FF" stroke-width="1.5"/>
+  <circle cx="46" cy="45" r="28" fill="url(#face)" stroke="#EAE1FF" stroke-opacity=".37"/>
+  <path d="M46 21v48M22 45h48" stroke="#DBD3FF" stroke-opacity=".27"/>
+  <circle cx="46" cy="45" r="19" stroke="#C5BFFF" stroke-opacity=".52"/>
+  <circle cx="46" cy="45" r="10" stroke="#C5BFFF" stroke-opacity=".52"/>
+  <path d="M46 45V18a27 27 0 0 1 21 10Z" fill="url(#sweep)"/>
+  <path d="m46 45 21-17" stroke="#E8DEFF" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="46" cy="45" r="2.5" fill="#F3EAFF"/>
+  <circle cx="56" cy="25" r="3" fill="#E4DBFF"/>
+  <circle cx="34" cy="54" r="2.5" fill="#B4ADFF"/>
+</svg>

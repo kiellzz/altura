@@ -131,6 +131,12 @@ export interface CompetitiveIntelligence {
   potenciaisVantagensCompetitivas: string[]
   riscosMercado: string[]
   oportunidadesPosicionamento: string[]
+  concorrentesParaAcompanhar?: CompetitorToWatch[]
+}
+
+export interface CompetitorToWatch {
+  nome: string
+  descricao: string
 }
 
 export interface StrategicRecommendation {

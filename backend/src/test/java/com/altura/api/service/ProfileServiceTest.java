@@ -62,6 +62,20 @@ class ProfileServiceTest {
         assertThat(repository.findStartup(userId)).isEmpty();
     }
 
+    @Test
+    void identifiesAndProtectsDemoProfile() {
+        ProfileService demoService = new ProfileService(repository,
+                new StartupAuthRepository(userId, DemoAccounts.STARTUP_EMAIL), new MatchCalculator());
+
+        assertThat(demoService.me(userId).demo()).isTrue();
+        assertThatThrownBy(() -> demoService.saveStartup(userId,
+                validRequest(YearMonth.now().toString(), true)))
+                .isInstanceOfSatisfying(ApiException.class, exception -> {
+                    assertThat(exception.status().value()).isEqualTo(403);
+                    assertThat(exception.getMessage()).contains("demonstração");
+                });
+    }
+
     private StartupProfileRequest validRequest(String referenceMonth, boolean withSignal) {
         TractionRequest traction = new TractionRequest(
                 referenceMonth, withSignal ? new BigDecimal("12000") : BigDecimal.ZERO,
@@ -103,7 +117,11 @@ class ProfileServiceTest {
         private AuthUser user;
 
         private StartupAuthRepository(UUID userId) {
-            user = new AuthUser(userId, "teste@altura.local", "hash", "Responsável", "startup", true);
+            this(userId, "teste@altura.local");
+        }
+
+        private StartupAuthRepository(UUID userId, String email) {
+            user = new AuthUser(userId, email, "hash", "Responsável", "startup", true);
         }
 
         @Override public Optional<AuthUser> findById(UUID id) { return Optional.ofNullable(user); }

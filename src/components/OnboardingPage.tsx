@@ -1,32 +1,24 @@
-import { ArrowRight, Globe, LocateFixed, LogOut, MapPin } from 'lucide-react'
+import { ArrowRight, LocateFixed, LogOut, MapPin } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { z } from 'zod'
 import { signOut } from '../auth/authApi'
 import { useAuth } from '../auth/useAuth'
 import { tiposInvestidor } from '../data/perfil'
 import { estadosBrasil } from '../data/perfil'
-import { carregarSegmentos, salvarPerfilInvestidor, salvarPerfilStartup, type SegmentoOption } from '../lib/perfilApi'
+import { carregarSegmentos, salvarPerfilInvestidor, type SegmentoOption } from '../lib/perfilApi'
 import { traduzirErroApi } from '../lib/apiErrors'
-import { mascararCnpj, mascararCpf, somenteDigitos, validarCnpj, validarCpf } from '../utils/documentos'
-import { validarUrlLinkedin, validarUrlWeb, validarUrlYoutube } from '../utils/videos'
+import { mascararCpf, somenteDigitos, validarCpf } from '../utils/documentos'
+import { validarUrlLinkedin } from '../utils/videos'
 import { carregarRascunho, limparRascunho, salvarRascunho } from '../utils/perfilDraft'
 import { buscarLocalizacaoPorCoordenadas } from '../utils/localizacao'
-import { mesAtual } from '../utils/datas'
 import { Brand } from './Brand'
 import { ThemeToggle } from './ThemeToggle'
 import { RangeSlider } from './RangeSlider'
-import { StartupProfilePreview } from './StartupProfilePreview'
 import { InvestorProfilePreview } from './InvestorProfilePreview'
 import { ProfileImageField } from './ProfileImageField'
 import { SegmentIcon } from './SegmentIcon'
 import { useErrorToast } from './ToastProvider'
-import {
-  criarTracaoInicial,
-  startupTractionSchema,
-  temSinalTracao,
-  TractionFields,
-  type StartupTractionValues,
-} from './TractionFields'
+import { StartupProfilePage } from './StartupProfilePage'
 import linkedinLogo from '../assets/svg/linkedin-svgrepo-com.svg'
 
 interface OnboardingPageProps {
@@ -47,34 +39,6 @@ function lerAvisoInicial(): string {
   return 'Perfil excluído. Você pode criar um novo perfil quando quiser.'
 }
 
-const startupSchema = z.object({
-  nomeResponsavel: z.string().trim().min(2, 'Informe o nome do responsável.'),
-  nomeStartup: z.string().trim().min(2, 'Informe o nome da startup.'),
-  cnpj: z.string().refine(validarCnpj, 'Informe um CNPJ válido.'),
-  segmentoId: z.coerce.number().int().positive('Escolha um segmento.'),
-  segmentosSecundarios: z.array(z.number()).default([]),
-  descricao: z.string().trim().min(10, 'Descreva a startup em pelo menos 10 caracteres.').max(500, 'Use no máximo 500 caracteres.'),
-  videoPitchUrl: z.string().trim().refine((value) => value === '' || validarUrlYoutube(value), 'Informe uma URL válida do YouTube.'),
-  dataFundacao: z.string().regex(/^\d{4}-\d{2}$/, 'Informe mês e ano de fundação.').refine((value) => value <= mesAtual(), 'A data de fundação não pode ser futura.'),
-  siteUrl: z.string().trim().refine((value) => value === '' || validarUrlWeb(value), 'Informe uma URL válida.'),
-  linkedinUrl: z.string().trim().refine((value) => value === '' || validarUrlLinkedin(value), 'Informe uma URL válida do LinkedIn.'),
-  localizacao: z.string().trim().max(120, 'Use no máximo 120 caracteres.'),
-    cidade: z.string().trim().min(2, 'Informe a cidade.').max(100, 'Use no máximo 100 caracteres.'),
-    estado: z.enum(estadosBrasil, { message: 'Selecione o estado.' }),
-  valorAlvo: z.coerce.number().positive('Informe uma meta de captação válida.'),
-  valorCaptado: z.coerce.number().min(0, 'Informe um valor captado válido.'),
-  percentualEquityOferecido: z.coerce.number().positive('Informe o equity oferecido.').max(49.9, 'O equity não pode ultrapassar 49,9%.'),
-  status: z.enum(['aberta', 'encerrada']),
-  dataFim: z.string(),
-}).and(startupTractionSchema).superRefine((data, context) => {
-  if (!temSinalTracao(data)) {
-    context.addIssue({ code: 'custom', path: ['clientesAtivos'], message: 'Informe ao menos um sinal real de tração: receita, MRR, clientes ou pilotos ativos.' })
-  }
-  if (data.evidenciaTracao.trim().length < 20) {
-    context.addIssue({ code: 'custom', path: ['evidenciaTracao'], message: 'Descreva ao menos uma evidência de tração em 20 caracteres.' })
-  }
-})
-
 const investidorSchema = z.object({
   nome: z.string().trim().min(2, 'Informe seu nome.'),
   cpf: z.string().refine(validarCpf, 'Informe um CPF válido.'),
@@ -88,30 +52,6 @@ const investidorSchema = z.object({
   ticketMin: z.number().min(0, 'O ticket mínimo não pode ser negativo.'),
   ticketMax: z.number().positive('Informe um ticket máximo.'),
 }).refine((data) => data.ticketMin <= data.ticketMax, { path: ['ticketMax'], message: 'O ticket máximo deve ser maior ou igual ao mínimo.' })
-
-interface StartupValues extends StartupTractionValues {
-  nomeResponsavel: string
-  nomeStartup: string
-  cnpj: string
-  segmentoId: number
-  segmentosSecundarios: number[]
-  descricao: string
-  videoPitchUrl: string
-  valorAlvo: string
-  valorCaptado: string
-  percentualEquityOferecido: string
-  status: string
-  dataFim: string
-  dataFundacao: string
-  siteUrl: string
-  linkedinUrl: string
-  localizacao: string
-  cidade: string
-  estado: string
-  latitude: number | null
-  longitude: number | null
-  imagemPerfil: string
-}
 
 interface InvestidorValues {
   nome: string
@@ -129,33 +69,7 @@ interface InvestidorValues {
   ticketMin: number
   ticketMax: number
 }
-type StartupField = keyof StartupValues
 type InvestidorField = keyof InvestidorValues
-
-const startupInitial: StartupValues = {
-  nomeResponsavel: '',
-  nomeStartup: '',
-  cnpj: '',
-  segmentoId: 0,
-  segmentosSecundarios: [],
-  descricao: '',
-  videoPitchUrl: '',
-  valorAlvo: '',
-  valorCaptado: '',
-  percentualEquityOferecido: '',
-  status: '',
-  dataFim: '',
-  dataFundacao: '',
-  siteUrl: '',
-  linkedinUrl: '',
-  localizacao: '',
-  cidade: '',
-  estado: '',
-  latitude: null,
-  longitude: null,
-  imagemPerfil: '',
-  ...criarTracaoInicial(),
-}
 
 const investidorInitial: InvestidorValues = {
   nome: '',
@@ -174,16 +88,22 @@ const investidorInitial: InvestidorValues = {
   ticketMax: 10000000,
 }
 
-export function OnboardingPage({ onComplete }: OnboardingPageProps) {
+export function OnboardingPage(props: OnboardingPageProps) {
+  const { usuario } = useAuth()
+  const [avisoInicial] = useState(lerAvisoInicial)
+  return usuario?.tipo === 'startup'
+    ? <StartupProfilePage key={usuario.id} account={usuario} mode="create" onComplete={props.onComplete} notice={avisoInicial} />
+    : <InvestorOnboardingPage {...props} notice={avisoInicial} />
+}
+
+function InvestorOnboardingPage({ onComplete, notice: avisoInicial }: OnboardingPageProps & { notice: string }) {
   const { usuario, user, refresh } = useAuth()
   const [segmentos, setSegmentos] = useState<SegmentoOption[]>([])
-  const [startupValues, setStartupValues] = useState<StartupValues>(startupInitial)
   const [investidorValues, setInvestidorValues] = useState<InvestidorValues>(investidorInitial)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
   const [locationMessage, setLocationMessage] = useState('')
-  const [avisoInicial] = useState(lerAvisoInicial)
   const draftReady = useRef(false)
 
   useEffect(() => {
@@ -202,20 +122,17 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
 
   useEffect(() => {
     if (!user || !usuario) return
-    const startupDraft = carregarRascunho<StartupValues>(user.id, 'startup-onboarding')
     const investorDraft = carregarRascunho<InvestidorValues>(user.id, 'investidor-onboarding')
-    if (startupDraft) setStartupValues((current) => ({ ...current, ...startupDraft }))
     if (investorDraft) setInvestidorValues((current) => ({ ...current, ...investorDraft }))
     draftReady.current = true
   }, [user, usuario])
 
   useEffect(() => {
     if (!draftReady.current || !user || !usuario) return
-    salvarRascunho(user.id, 'startup-onboarding', startupValues)
     salvarRascunho(user.id, 'investidor-onboarding', investidorValues)
-  }, [user, usuario, startupValues, investidorValues])
+  }, [user, usuario, investidorValues])
 
-  const title = usuario?.tipo === 'startup' ? 'Complete o perfil da sua startup.' : 'Complete seu perfil de investidor.'
+  const title = 'Complete seu perfil de investidor.'
 
   const selectedSegmentNames = useMemo(
     () => segmentos.filter((segmento) => investidorValues.segmentos.includes(segmento.id)).map((segmento) => segmento.nome),
@@ -240,12 +157,6 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
     )
   }
 
-  const setStartupField = (field: StartupField, value: StartupValues[StartupField]) => {
-    setStartupValues((current) => ({ ...current, [field]: value }))
-    setFieldErrors((current) => ({ ...current, [field]: '' }))
-    setServerError('')
-  }
-
   const setInvestidorField = (field: InvestidorField, value: InvestidorValues[InvestidorField]) => {
     setInvestidorValues((current) => ({ ...current, [field]: value }))
     setFieldErrors((current) => ({ ...current, [field]: '' }))
@@ -253,7 +164,6 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
   }
 
   const usarMinhaLocalizacao = () => {
-    const tipoPerfil = usuario.tipo
     if (!navigator.geolocation) {
       setLocationMessage('Seu navegador não oferece localização automática.')
       return
@@ -261,20 +171,11 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
     setLocationMessage('Solicitando permissão...')
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        if (tipoPerfil === 'startup') {
-          setStartupValues((current) => ({ ...current, latitude: coords.latitude, longitude: coords.longitude }))
-        } else {
-          setInvestidorValues((current) => ({ ...current, latitude: coords.latitude, longitude: coords.longitude }))
-        }
+        setInvestidorValues((current) => ({ ...current, latitude: coords.latitude, longitude: coords.longitude }))
         void buscarLocalizacaoPorCoordenadas(coords.latitude, coords.longitude)
           .then((localizacao) => {
-            if (tipoPerfil === 'startup') {
-              if (localizacao.cidade) setStartupField('cidade', localizacao.cidade)
-              if (localizacao.estado) setStartupField('estado', localizacao.estado)
-            } else {
-              if (localizacao.cidade) setInvestidorField('cidade', localizacao.cidade)
-              if (localizacao.estado) setInvestidorField('estado', localizacao.estado)
-            }
+            if (localizacao.cidade) setInvestidorField('cidade', localizacao.cidade)
+            if (localizacao.estado) setInvestidorField('estado', localizacao.estado)
             setLocationMessage(localizacao.cidade || localizacao.estado ? 'Cidade e estado identificados. Confirme os dados.' : 'Coordenadas capturadas. Informe a cidade e o estado.')
           })
           .catch(() => setLocationMessage('Coordenadas capturadas. Informe a cidade e o estado.'))
@@ -291,63 +192,6 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
       if (!next[field]) next[field] = issue.message
     })
     setFieldErrors(next)
-  }
-
-  const handleStartupSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const parsed = startupSchema.safeParse(startupValues)
-    if (!parsed.success) {
-      applyErrors(parsed.error)
-      return
-    }
-
-    setLoading(true)
-    setServerError('')
-    try {
-      await salvarPerfilStartup({
-        usuarioId: user.id,
-        nomeResponsavel: parsed.data.nomeResponsavel.trim(),
-        nomeStartup: parsed.data.nomeStartup.trim(),
-        cnpj: somenteDigitos(parsed.data.cnpj),
-        fase: 'Tração',
-        segmentoId: parsed.data.segmentoId,
-        segmentosSecundarios: parsed.data.segmentosSecundarios.filter((id) => id !== parsed.data.segmentoId),
-        descricao: parsed.data.descricao.trim(),
-        videoPitchUrl: parsed.data.videoPitchUrl.trim() || null,
-        dataFundacao: `${parsed.data.dataFundacao}-01`,
-        siteUrl: parsed.data.siteUrl.trim() || null,
-        linkedinUrl: parsed.data.linkedinUrl.trim() || null,
-        localizacao: parsed.data.localizacao.trim() || null,
-        cidade: parsed.data.cidade.trim() || null,
-        estado: parsed.data.estado,
-        latitude: startupValues.latitude,
-        longitude: startupValues.longitude,
-        imagemPerfil: startupValues.imagemPerfil || null,
-        rodada: {
-          valorAlvo: parsed.data.valorAlvo,
-          valorCaptado: parsed.data.valorCaptado,
-          percentualEquityOferecido: parsed.data.percentualEquityOferecido,
-          status: parsed.data.status,
-          dataFim: parsed.data.dataFim || null,
-        },
-        tracao: temSinalTracao(parsed.data) && parsed.data.evidenciaTracao.trim().length >= 20 ? {
-          mesReferencia: parsed.data.mesReferencia,
-          receitaMensal: nullableNumber(parsed.data.receitaMensal),
-          mrr: nullableNumber(parsed.data.mrr),
-          clientesAtivos: nullableNumber(parsed.data.clientesAtivos),
-          pilotosAtivos: nullableNumber(parsed.data.pilotosAtivos),
-          crescimentoMensal: nullableNumber(parsed.data.crescimentoMensal),
-          evidenciaTracao: parsed.data.evidenciaTracao.trim(),
-        } : null,
-      })
-      await refresh()
-      limparRascunho(user.id, 'startup-onboarding')
-      onComplete()
-    } catch (error) {
-      setServerError(traduzirErroApi(error))
-    } finally {
-      setLoading(false)
-    }
   }
 
   const handleInvestidorSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -407,131 +251,6 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
           <p className="auth-description">Esses dados ajudam a Altura a preparar seu painel inicial.</p>
           {avisoInicial && <p className="form-alert" role="status">{avisoInicial}</p>}
 
-          {usuario.tipo === 'startup' ? (
-            <form className="profile-form" onSubmit={handleStartupSubmit} noValidate>
-              <Field label="Nome do responsável" error={fieldErrors.nomeResponsavel}>
-                <input value={startupValues.nomeResponsavel} onChange={(event) => setStartupField('nomeResponsavel', event.target.value)} />
-              </Field>
-              <Field label="Nome da startup" error={fieldErrors.nomeStartup}>
-                <input value={startupValues.nomeStartup} onChange={(event) => setStartupField('nomeStartup', event.target.value)} />
-              </Field>
-              <ProfileImageField tipo="startup" value={startupValues.imagemPerfil} onChange={(value) => setStartupField('imagemPerfil', value)} />
-              <Field label="CNPJ" error={fieldErrors.cnpj}>
-                <input inputMode="numeric" value={startupValues.cnpj} onChange={(event) => setStartupField('cnpj', mascararCnpj(event.target.value))} />
-              </Field>
-              <div className="profile-grid">
-                <Field label="Segmento" error={fieldErrors.segmentoId}>
-                  <div className="segment-select-with-icon">
-                    <SegmentIcon nome={segmentos.find((segmento) => segmento.id === startupValues.segmentoId)?.nome ?? ''} />
-                    <select value={startupValues.segmentoId} onChange={(event) => setStartupField('segmentoId', Number(event.target.value))}>
-                      <option value={0}>Selecione</option>
-                      {segmentos.map((segmento) => <option key={segmento.id} value={segmento.id}>{segmento.nome}</option>)}
-                    </select>
-                  </div>
-                </Field>
-              </div>
-              <fieldset className="segment-selector">
-                <legend>Segmentos secundários <span className="optional-label">(opcional)</span></legend>
-                <div>
-                  {segmentos.filter((segmento) => segmento.id !== startupValues.segmentoId).map((segmento) => {
-                    const selected = startupValues.segmentosSecundarios.includes(segmento.id)
-                    return (
-                      <button
-                        className={selected ? 'is-selected' : ''}
-                        key={segmento.id}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setStartupField('segmentosSecundarios', selected
-                          ? startupValues.segmentosSecundarios.filter((id) => id !== segmento.id)
-                          : [...startupValues.segmentosSecundarios, segmento.id])}
-                      >
-                        <SegmentIcon nome={segmento.nome} />
-                        {segmento.nome}
-                      </button>
-                    )
-                  })}
-                </div>
-              </fieldset>
-              <Field label="Descrição" error={fieldErrors.descricao}>
-                <textarea maxLength={500} rows={5} placeholder="Ex.: Plataforma que resolve [problema] para [público-alvo] por meio de [solução]." value={startupValues.descricao} onChange={(event) => setStartupField('descricao', event.target.value)} />
-              </Field>
-              <Field label={<><span>Vídeo de pitch no YouTube</span> <span className="optional-label">(opcional)</span></>} error={fieldErrors.videoPitchUrl}>
-                <input
-                  type="url"
-                  placeholder="https://www.youtube.com/watch?v=..."
-                  value={startupValues.videoPitchUrl}
-                  onChange={(event) => setStartupField('videoPitchUrl', event.target.value)}
-                />
-              </Field>
-              <div className="profile-grid">
-                <Field label={<><span>Site da startup</span> <span className="optional-label">(opcional)</span></>} error={fieldErrors.siteUrl}>
-                  <div className="profile-field-with-icon"><Globe size={17} aria-hidden="true" /><input type="url" placeholder="https://sua-startup.com" value={startupValues.siteUrl} onChange={(event) => setStartupField('siteUrl', event.target.value)} /></div>
-                </Field>
-                <Field label="Cidade" error={fieldErrors.cidade}>
-                  <div className="profile-field-with-icon"><MapPin size={17} aria-hidden="true" /><input placeholder="Cidade" value={startupValues.cidade} onChange={(event) => setStartupField('cidade', event.target.value)} /></div>
-                </Field>
-              </div>
-              <Field label={<><span>LinkedIn</span> <span className="optional-label">(opcional)</span></>} error={fieldErrors.linkedinUrl}>
-                <div className="profile-field-with-icon"><img className="linkedin-field-icon" src={linkedinLogo} alt="" /><input type="url" placeholder="https://www.linkedin.com/company/..." value={startupValues.linkedinUrl} onChange={(event) => setStartupField('linkedinUrl', event.target.value)} /></div>
-              </Field>
-              <Field label="Estado" error={fieldErrors.estado}>
-                <select value={startupValues.estado} onChange={(event) => setStartupField('estado', event.target.value)}>
-                  <option value="">Selecione</option>
-                  {estadosBrasil.map((estado) => <option key={estado} value={estado}>{estado}</option>)}
-                </select>
-              </Field>
-              <div className="location-actions">
-                <button className="button button-outline button-compact" type="button" onClick={usarMinhaLocalizacao}><LocateFixed size={16} aria-hidden="true" />Usar minha localização</button>
-                {locationMessage && <small>{locationMessage}</small>}
-              </div>
-              <TractionFields values={startupValues} errors={fieldErrors} onChange={setStartupField} />
-              <RangeSlider
-                label="Valores da rodada"
-                min={0}
-                max={10000000}
-                step={50000}
-                valueMin={Number(startupValues.valorCaptado) || 0}
-                valueMax={Number(startupValues.valorAlvo) || 0}
-                minLabel="Captado"
-                maxLabel="Meta"
-                onChange={(valorCaptado, valorAlvo) => {
-                  setStartupField('valorCaptado', String(valorCaptado))
-                  setStartupField('valorAlvo', String(valorAlvo))
-                }}
-              />
-              {fieldErrors.valorAlvo && <small className="form-error">{fieldErrors.valorAlvo}</small>}
-              {fieldErrors.valorCaptado && <small className="form-error">{fieldErrors.valorCaptado}</small>}
-              <div className="profile-grid">
-                <Field label="Equity oferecido (%)" error={fieldErrors.percentualEquityOferecido}>
-                  <input
-                    type="number"
-                    min="0.1"
-                    max="49.9"
-                    step="0.1"
-                    value={startupValues.percentualEquityOferecido}
-                    onChange={(event) => {
-                      const value = event.target.value
-                      setStartupField('percentualEquityOferecido', value === '' ? '' : String(Math.min(Number(value), 49.9)))
-                    }}
-                  />
-                </Field>
-                <Field label="Data de fundação" error={fieldErrors.dataFundacao}>
-                  <input type="month" max={mesAtual()} value={startupValues.dataFundacao} onChange={(event) => setStartupField('dataFundacao', event.target.value)} />
-                </Field>
-                <Field label="Encerramento previsto (opcional)">
-                  <input type="date" min={new Date().toISOString().slice(0, 10)} value={startupValues.dataFim} onChange={(event) => setStartupField('dataFim', event.target.value)} />
-                </Field>
-              </div>
-              <Field label="Status da rodada" error={fieldErrors.status}>
-                <select value={startupValues.status} onChange={(event) => setStartupField('status', event.target.value)}>
-                  <option value="">Selecione</option>
-                  <option value="aberta">Rodada aberta</option>
-                  <option value="encerrada">Rodada encerrada</option>
-                </select>
-              </Field>
-              <SubmitArea loading={loading} error={serverError} />
-            </form>
-          ) : (
             <form className="profile-form" onSubmit={handleInvestidorSubmit} noValidate>
               <Field label="Nome" error={fieldErrors.nome}>
                 <input value={investidorValues.nome} onChange={(event) => setInvestidorField('nome', event.target.value)} />
@@ -600,10 +319,9 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
               </div>
               <SubmitArea loading={loading} error={serverError} />
             </form>
-          )}
         </div>
       </section>
-      <OnboardingAside tipo={usuario.tipo} startupValues={startupValues} investidorValues={investidorValues} segmentos={segmentos} selectedSegmentNames={selectedSegmentNames} />
+      <OnboardingAside investidorValues={investidorValues} selectedSegmentNames={selectedSegmentNames} />
     </main>
   )
 }
@@ -631,45 +349,15 @@ function SubmitArea({ loading, error }: { loading: boolean; error: string }) {
 }
 
 function OnboardingAside({
-  tipo,
-  startupValues,
   investidorValues,
-  segmentos,
   selectedSegmentNames,
 }: {
-  tipo: 'startup' | 'investidor'
-  startupValues: StartupValues
   investidorValues: InvestidorValues
-  segmentos: SegmentoOption[]
   selectedSegmentNames: string[]
 }) {
-  const isStartup = tipo === 'startup'
   return (
     <aside className="auth-aside" aria-label="Informações sobre o processo">
       <div className="auth-aside-content">
-        {isStartup ? (
-          <>
-            <p>Prévia do perfil</p>
-            <h2>Veja como sua startup será apresentada.</h2>
-            <StartupProfilePreview
-              imagemPerfil={startupValues.imagemPerfil}
-              nomeStartup={startupValues.nomeStartup}
-              segmentoNome={segmentos.find((segmento) => segmento.id === startupValues.segmentoId)?.nome ?? ''}
-              descricao={startupValues.descricao}
-              videoPitchUrl={startupValues.videoPitchUrl}
-              valorAlvo={startupValues.valorAlvo}
-              valorCaptado={startupValues.valorCaptado}
-              percentualEquityOferecido={startupValues.percentualEquityOferecido}
-              status={startupValues.status}
-              dataFundacao={startupValues.dataFundacao}
-              receitaMensal={startupValues.receitaMensal}
-              mrr={startupValues.mrr}
-              clientesAtivos={startupValues.clientesAtivos}
-              pilotosAtivos={startupValues.pilotosAtivos}
-              crescimentoMensal={startupValues.crescimentoMensal}
-            />
-          </>
-        ) : (
           <>
             <p>Prévia do perfil</p>
             <h2>Veja como você será apresentado.</h2>
@@ -684,12 +372,7 @@ function OnboardingAside({
               linkedinUrl={investidorValues.linkedinUrl}
             />
           </>
-        )}
       </div>
     </aside>
   )
-}
-
-function nullableNumber(value: string | number) {
-  return value === '' ? null : Number(value)
 }

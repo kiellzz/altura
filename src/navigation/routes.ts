@@ -11,6 +11,7 @@ export type Route =
   | { page: 'manage-rounds' }
   | { page: 'feed' }
   | { page: 'startup-profile'; userId: string; postId?: number }
+  | { page: 'investor-profile'; userId: string }
   | { page: 'conversations' }
   | { page: 'intelligence' }
 
@@ -22,6 +23,7 @@ export const protectedPages = new Set<Route['page']>([
   'manage-rounds',
   'feed',
   'startup-profile',
+  'investor-profile',
   'conversations',
   'intelligence',
 ])
@@ -47,6 +49,8 @@ export function parseRoute(pathname = window.location.pathname, search = window.
     const post = Number(new URLSearchParams(search).get('post'))
     return { page: 'startup-profile', userId: decodeURIComponent(startupProfileMatch[1]), ...(Number.isInteger(post) && post > 0 ? { postId: post } : {}) }
   }
+  const investorProfileMatch = pathname.match(/^\/investidores\/([^/]+)$/)
+  if (investorProfileMatch) return { page: 'investor-profile', userId: decodeURIComponent(investorProfileMatch[1]) }
   return { page: 'home' }
 }
 
@@ -54,9 +58,11 @@ export function isKnownAppUrl(url: URL) {
   return [
     '/', '/login', '/cadastro', '/cadastro/startup', '/cadastro/investidor',
     '/onboarding', '/app', '/app/intelligence', '/editar-perfil', '/explorar-rodadas', '/rodadas', '/feed', '/conversas',
-  ].includes(url.pathname) || /^\/startups\/[^/]+$/.test(url.pathname)
+  ].includes(url.pathname) || /^\/(?:startups|investidores)\/[^/]+$/.test(url.pathname)
 }
 
 export function routeKey(route: Route) {
-  return route.page === 'startup-profile' ? `${route.page}:${route.userId}:${route.postId ?? ''}` : route.page
+  if (route.page === 'startup-profile') return `${route.page}:${route.userId}:${route.postId ?? ''}`
+  if (route.page === 'investor-profile') return `${route.page}:${route.userId}`
+  return route.page
 }

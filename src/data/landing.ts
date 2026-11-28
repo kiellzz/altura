@@ -24,10 +24,10 @@ export const navItems = [
 
 export const hero = {
   title: 'Grandes ideias merecem chegar mais alto',
-  description: 'A Altura conecta startups que já validaram seu mercado a investidores em busca de oportunidades consistentes, com métricas recentes, rodadas claras e contexto para decidir.',
+  description: 'A Altura aproxima startups em captação e investidores. Apresente seus indicadores de tração, explore rodadas abertas e negocie propostas em um só lugar.',
   actions: [
-    { label: 'Sou startup', helper: 'Abra uma rodada de captação', href: '/cadastro/startup', type: 'startup' as TipoUsuario },
-    { label: 'Sou investidor', helper: 'Encontre startups do seu interesse', href: '/cadastro/investidor', type: 'investidor' as TipoUsuario },
+    { label: 'Sou startup', helper: 'Apresente sua startup e sua rodada', href: '/cadastro/startup', type: 'startup' as TipoUsuario },
+    { label: 'Sou investidor', helper: 'Explore rodadas abertas', href: '/cadastro/investidor', type: 'investidor' as TipoUsuario },
   ],
 }
 
@@ -114,18 +114,18 @@ export const tracaoExemplo = {
 export const steps = [
   {
     number: '01',
-    title: 'Comprove sua tração',
-    description: 'Startups apresentam clientes, receita, crescimento ou pilotos ativos; investidores definem sua tese e segmentos de interesse.',
+    title: 'Monte seu perfil',
+    description: 'Startups apresentam o negócio e informam indicadores de tração. Investidores registram sua tese, setores de interesse e faixa de investimento.',
   },
   {
     number: '02',
-    title: 'Descubra e dê match',
-    description: 'Startups abrem rodadas de captação; investidores exploram as rodadas abertas e enviam propostas.',
+    title: 'Explore rodadas e conexões',
+    description: 'Startups apresentam suas rodadas de captação. Investidores filtram oportunidades, comparam a afinidade com sua tese e podem enviar propostas.',
   },
   {
     number: '03',
-    title: 'Negocie a proposta',
-    description: 'A startup aceita ou recusa, e ambos acompanham o status de cada conversa em um só lugar.',
+    title: 'Negocie os termos',
+    description: 'Na conversa, startups e investidores acompanham o histórico, trocam contrapropostas e podem aceitar ou recusar os termos recebidos.',
   },
 ] as const
 
@@ -133,12 +133,12 @@ export const audiences = [
   {
     type: 'startup' as TipoUsuario,
     eyebrow: 'Para startups',
-    title: 'Transforme tração em uma rodada mais convincente.',
+    title: 'Mostre sua evolução e gerencie sua captação.',
     items: [
-      'Apresente clientes, receita, MRR, pilotos e crescimento recente.',
-      'Abra uma rodada: meta, % de equity e período.',
-      'Receba propostas e responda: aceitar ou recusar.',
-      'Acompanhe o valor captado até a meta.',
+      'Informe indicadores no perfil e compartilhe marcos no Feed de Tração.',
+      'Gerencie a rodada e acompanhe a meta, o valor registrado e a participação oferecida.',
+      'Receba propostas e negocie os termos em uma conversa.',
+      'Use a Altura Intelligence (BETA) para gerar um diagnóstico financeiro e estratégico assistido por IA.',
     ],
     cta: 'Cadastrar minha startup',
     href: '/cadastro/startup',
@@ -146,12 +146,12 @@ export const audiences = [
   {
     type: 'investidor' as TipoUsuario,
     eyebrow: 'Para investidores',
-    title: 'Encontre startups com mercado validado.',
+    title: 'Explore rodadas de acordo com a sua tese.',
     items: [
-      'Monte seu perfil com biografia e tipo de investidor.',
-      'Defina os segmentos alinhados à sua tese.',
-      'Escolha segmentos de interesse e explore startups em tração.',
-      'Envie propostas e acompanhe: pendente, aceita ou recusada.',
+      'Defina sua tese, seus setores de interesse e sua faixa de investimento no perfil.',
+      'Filtre rodadas abertas por setor, valor, participação e pontuação de match.',
+      'Consulte os indicadores informados pelas startups e acompanhe seus marcos no Feed de Tração.',
+      'Envie propostas e acompanhe as respostas e contrapropostas na conversa.',
     ],
     cta: 'Cadastrar como investidor',
     href: '/cadastro/investidor',
@@ -159,10 +159,10 @@ export const audiences = [
 ] as const
 
 export const faqs = [
-  { question: 'Quem pode se cadastrar?', answer: 'Startups com CNPJ e sinais reais de tração — como clientes, receita ou pilotos ativos — e investidores com CPF. Cada conta tem um único perfil.' },
-  { question: 'O que é um match?', answer: 'Quando um investidor envia uma proposta a uma rodada, criamos um match entre os dois. A startup pode aceitar ou recusar.' },
-  { question: 'O que preciso para cadastrar minha startup?', answer: 'Além de nome, CNPJ e segmento, informe ao menos um sinal mensurável de tração e descreva a principal evidência. Depois, apresente sua rodada com meta e equity.' },
-  { question: 'Como informo quanto quero investir?', answer: 'No perfil de investidor você define o valor mínimo e o máximo e os segmentos de interesse.' },
+  { question: 'Quem pode se cadastrar?', answer: 'Startups com CNPJ e pelo menos um indicador positivo de tração, como clientes, receita ou pilotos ativos, e investidores com CPF. Cada conta tem um único perfil.' },
+  { question: 'O que é a pontuação de match?', answer: 'É uma estimativa de afinidade entre a rodada e a tese do investidor, baseada em segmento, faixa de investimento, tração e localização. Ela ajuda a comparar oportunidades antes do envio de uma proposta.' },
+  { question: 'O que preciso para cadastrar minha startup?', answer: 'Informe os dados do responsável e da empresa, incluindo CNPJ, setor e localização. Cadastre a meta e a participação oferecida na rodada, informe pelo menos um indicador positivo de tração e descreva a evidência. A própria startup fornece esses dados.' },
+  { question: 'Como funciona o pagamento após o aceite?', answer: 'No momento, se trata apenas de uma simulação. O pagamento do aporte será adicionado futuramente, após o aceite da proposta. A simulação não movimenta dinheiro.' },
 ] as const
 
 export const currencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })

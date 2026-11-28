@@ -1,20 +1,29 @@
-import { ArrowLeft, ArrowRight, BarChart3, Building2, DollarSign, Filter, Globe, HelpCircle, Info, LoaderCircle, MapPin, Search, SlidersHorizontal, TrendingUp, Users, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, BarChart3, Building2, ChevronDown, DollarSign, Globe, HelpCircle, Info, LoaderCircle, MapPin, RotateCcw, Search, TrendingUp, UserRound, Users, X } from 'lucide-react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import genericStartupImage from '../assets/generic_Startup.png'
+import filtersArt from '../assets/svg/round-filters.svg?no-inline'
+import startupArt from '../assets/quick-actions/profile.svg?no-inline'
+import financeArt from '../assets/startup-finalization/financial.svg?no-inline'
+import matchArt from '../assets/intelligence/radar.svg?no-inline'
 import { useAuth } from '../auth/useAuth'
-import { carregarConexoes, excluirConexao, type ConnectionData } from '../lib/connectionApi'
+import { excluirConexao, type ConnectionData } from '../lib/connectionApi'
 import { traduzirErroApi } from '../lib/apiErrors'
 import { carregarPerfilInvestidor, carregarRodadasAbertas, type InvestidorPerfilData, type MatchScoreData, type RodadaDisponivelData } from '../lib/perfilApi'
 import { subscribeRealtime } from '../lib/realtime'
+import { findProfileConnection, useProfileConnections, type ConnectionCheck } from '../lib/useProfileConnections'
 import { Brand } from './Brand'
 import { DashboardNavMenu } from './DashboardNavMenu'
 import { ConnectionProposalModal } from './ConnectionProposalModal'
+import { DashboardArtwork } from './DashboardArtwork'
+import { InfoTooltip } from './InfoTooltip'
 import { RangeSlider } from './RangeSlider'
 import { SegmentIcon } from './SegmentIcon'
 import { ThemeToggle } from './ThemeToggle'
 import { useErrorToast } from './ToastProvider'
 import linkedinLogo from '../assets/svg/linkedin-svgrepo-com.svg'
+import './NetworkTheme.css'
+import './ExploreRoundFilters.css'
 
 interface ExplorarRodadasPageProps { onBack: () => void }
 export function ExplorarRodadasPage({ onBack }: ExplorarRodadasPageProps) {
@@ -34,14 +43,19 @@ export function ExplorarRodadasPage({ onBack }: ExplorarRodadasPageProps) {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')
-  const [connections, setConnections] = useState<ConnectionData[]>([])
+  const { connections, status: connectionCheck, refresh: refreshConnections, saveConnection, removeConnection } = useProfileConnections(usuario?.tipo === 'investidor' ? usuario.id : undefined)
   const [cancellingId, setCancellingId] = useState<number | null>(null)
   const [rodadaSelecionada, setRodadaSelecionada] = useState<RodadaDisponivelData | null>(null)
   const [proposalRound, setProposalRound] = useState<RodadaDisponivelData | null>(null)
   useErrorToast(actionError)
   useErrorToast(loadError)
 
+  const connectionForRound = (rodada: RodadaDisponivelData) => findProfileConnection(connections, rodada.startup.usuarioId, rodada.id)
+  const proposalConnection = proposalRound ? connectionForRound(proposalRound) : undefined
+  const selectedConnection = rodadaSelecionada ? connectionForRound(rodadaSelecionada) : undefined
+
   const openProposal = (rodada: RodadaDisponivelData) => {
+    if (connectionCheck !== 'ready' || connectionForRound(rodada)) return
     setRodadaSelecionada(null)
     setProposalRound(rodada)
   }
@@ -53,7 +67,7 @@ export function ExplorarRodadasPage({ onBack }: ExplorarRodadasPageProps) {
     setActionError('')
     try {
       await excluirConexao(connection.id)
-      setConnections((current) => current.filter((item) => item.id !== connection.id))
+      removeConnection(connection.id)
     } catch (error) {
       setActionError(traduzirErroApi(error))
     } finally {
@@ -63,10 +77,9 @@ export function ExplorarRodadasPage({ onBack }: ExplorarRodadasPageProps) {
 
   useEffect(() => {
     let active = true
-    void Promise.all([carregarRodadasAbertas(), carregarConexoes(), carregarPerfilInvestidor(usuario?.id ?? '')]).then(([items, currentConnections, investorProfile]) => {
+    void Promise.all([carregarRodadasAbertas(), carregarPerfilInvestidor(usuario?.id ?? '')]).then(([items, investorProfile]) => {
       if (!active) return
       setRodadas(items)
-      setConnections(currentConnections)
       setPerfilInvestidor(investorProfile)
       setSegmentos([...new Set(items.map((item) => item.startup.segmentoNome))].sort())
     }).catch(() => {
@@ -84,10 +97,11 @@ export function ExplorarRodadasPage({ onBack }: ExplorarRodadasPageProps) {
         setSegmentos([...new Set(items.map((item) => item.startup.segmentoNome))].sort())
       }).catch(() => undefined)
     }
-    if (event.type === 'connection.changed' || event.type === 'connection.deleted' || event.type === 'proposal.changed') {
-      void carregarConexoes().then(setConnections).catch(() => undefined)
-    }
   }), [])
+
+  useEffect(() => {
+    if (connectionCheck === 'ready' && proposalConnection) setProposalRound(null)
+  }, [connectionCheck, proposalConnection])
 
   const filtrosAtivos = busca !== '' || filtroSegmento !== 'todos' || filtroTicketMin !== 0 || filtroTicketMax !== 10000000 || filtroEquityMin !== 0 || filtroMatchMin !== 0 || filtroLocalizacao !== 'todas' || filtroTracaoRecente !== 0 || filtroMrrMin !== 0
 
@@ -123,41 +137,116 @@ export function ExplorarRodadasPage({ onBack }: ExplorarRodadasPageProps) {
   return <main id="conteudo" className="dashboard-shell">
     <header className="dashboard-header"><div className="dashboard-header-content"><div className="dashboard-brand"><DashboardNavMenu /><Brand /><div className="dashboard-user-info"><p className="kicker">Explorar Rodadas</p><h1>Encontre oportunidades de investimento</h1></div></div><div className="dashboard-actions"><ThemeToggle /><button className="button button-ghost button-compact" type="button" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" /><span>Voltar</span></button></div></div></header>
     <div className="dashboard-content">
-      <section className="dashboard-section">
-        <div className="filtros-panel">
+      <section className="dashboard-section" aria-labelledby="round-filters-title">
+        <div className="round-filters">
           <div className="filtros-panel-header">
             <div className="filtros-panel-heading">
-              <span className="filtros-panel-icon" aria-hidden="true"><SlidersHorizontal size={20} /></span>
+              <DashboardArtwork src={filtersArt} size={52} className="filtros-panel-icon" />
               <div className="filtros-panel-copy">
-                <p className="kicker">Refine sua busca</p>
-                <h2>Filtros avançados</h2>
-                <p className="filtros-panel-description">Compare startups com dados recentes de tração e encontre as oportunidades mais alinhadas à sua tese.</p>
+                <h2 id="round-filters-title">Filtros avançados</h2>
+                <p>Combine os filtros para encontrar rodadas alinhadas à sua tese de investimento.</p>
               </div>
             </div>
-            <button className="button button-outline button-compact filtros-clear" type="button" onClick={limparFiltros} disabled={!filtrosAtivos}><Filter size={17} aria-hidden="true" />Limpar filtros</button>
+            <button className="button button-outline button-compact filtros-clear" type="button" onClick={limparFiltros} disabled={!filtrosAtivos}><RotateCcw size={16} aria-hidden="true" />Limpar filtros</button>
           </div>
           <div className="filtros-grid">
             <section className="filtros-section" aria-labelledby="filtros-startup-title">
-              <div className="filtros-section-heading"><span>01</span><div><h3 id="filtros-startup-title">Encontre a startup</h3><p>Busque pelo nome e refine o perfil da oportunidade.</p></div></div>
+              <div className="filtros-section-heading">
+                <DashboardArtwork src={startupArt} size={34} className="filtros-group-art" />
+                <div><h3 id="filtros-startup-title">Encontre a startup</h3><p>Nome, segmento e localização.</p></div>
+              </div>
               <div className="filtros-section-fields">
-                <div className="filtro-grupo"><label>Buscar</label><div className="search-input"><Search size={18} aria-hidden="true" /><input type="text" placeholder="Nome da startup..." value={busca} onChange={(event) => setBusca(event.target.value)} /></div></div>
-                <div className="filtro-grupo"><label>Segmento</label><select value={filtroSegmento} onChange={(event) => setFiltroSegmento(event.target.value)}><option value="todos">Todos os segmentos</option>{segmentos.map((segmento) => <option key={segmento} value={segmento}>{segmento}</option>)}</select></div>
-                <div className="filtro-grupo"><label>Localização</label><select value={filtroLocalizacao} onChange={(event) => setFiltroLocalizacao(event.target.value)}><option value="todas">Todos os estados</option><option value="mesmo_estado">Mesmo estado que eu</option></select></div>
+                <div className="filtro-grupo">
+                  <label htmlFor="round-filter-search">Buscar startup</label>
+                  <div className="round-filter-input">
+                    <Search size={17} aria-hidden="true" />
+                    <input id="round-filter-search" type="text" placeholder="Nome da startup…" value={busca} onChange={(event) => setBusca(event.target.value)} />
+                  </div>
+                </div>
+                <div className="filtro-grupo">
+                  <label htmlFor="round-filter-segment">Segmento</label>
+                  <FilterSelect id="round-filter-segment" value={filtroSegmento} onChange={(event) => setFiltroSegmento(event.target.value)}>
+                    <option value="todos">Todos os segmentos</option>
+                    {segmentos.map((segmento) => <option key={segmento} value={segmento}>{segmento}</option>)}
+                  </FilterSelect>
+                </div>
+                <div className="filtro-grupo">
+                  <label htmlFor="round-filter-location">Localização</label>
+                  <FilterSelect id="round-filter-location" value={filtroLocalizacao} onChange={(event) => setFiltroLocalizacao(event.target.value)}>
+                    <option value="todas">Todos os estados</option>
+                    <option value="mesmo_estado">Mesmo estado que eu</option>
+                  </FilterSelect>
+                </div>
               </div>
             </section>
             <section className="filtros-section" aria-labelledby="filtros-financeiro-title">
-              <div className="filtros-section-heading"><span>02</span><div><h3 id="filtros-financeiro-title">Critérios financeiros</h3><p>Defina o tamanho da oportunidade e os indicadores mínimos.</p></div></div>
+              <div className="filtros-section-heading">
+                <DashboardArtwork src={financeArt} size={34} className="filtros-group-art" />
+                <div><h3 id="filtros-financeiro-title">Critérios financeiros</h3><p>Participação, receita e meta de captação.</p></div>
+              </div>
               <div className="filtros-section-fields filtros-section-fields--financial">
-                <div className="filtro-grupo"><label>Equity mínimo (%)</label><div className="valor-input"><DollarSign size={18} aria-hidden="true" /><input type="number" min={0} max={49.9} value={filtroEquityMin} onChange={(event) => setFiltroEquityMin(Number(event.target.value))} /></div></div>
-                <div className="filtro-grupo"><label>MRR mínimo</label><div className="valor-input"><DollarSign size={18} aria-hidden="true" /><input type="number" min={0} step={1000} value={filtroMrrMin} onChange={(event) => setFiltroMrrMin(Math.max(0, Number(event.target.value)))} /></div></div>
-                <div className="filtro-grupo filtro-grupo-ticket"><label>Faixa de ticket</label><RangeSlider min={0} max={10000000} step={50000} valueMin={filtroTicketMin} valueMax={filtroTicketMax} onChange={(min, max) => { setFiltroTicketMin(min); setFiltroTicketMax(max) }} hideLabel /></div>
+                <div className="filtro-grupo">
+                  <div className="round-filter-label">
+                    <label htmlFor="round-filter-equity">Equity mínimo <span className="sr-only">(%)</span></label>
+                    <InfoTooltip label="equity mínimo" text="Percentual mínimo de participação oferecido pela rodada. Use 0 para deixar este filtro em aberto." />
+                  </div>
+                  <div className="round-filter-input">
+                    <span aria-hidden="true">%</span>
+                    <input id="round-filter-equity" type="number" min={0} max={49.9} value={filtroEquityMin} onChange={(event) => setFiltroEquityMin(Number(event.target.value))} />
+                  </div>
+                </div>
+                <div className="filtro-grupo">
+                  <div className="round-filter-label">
+                    <label htmlFor="round-filter-mrr">MRR mínimo <span className="sr-only">(em reais)</span></label>
+                    <InfoTooltip label="MRR mínimo" text="Receita recorrente mensal mínima informada pela startup, em reais. Use 0 para incluir startups sem MRR informado." />
+                  </div>
+                  <div className="round-filter-input">
+                    <span aria-hidden="true">R$</span>
+                    <input id="round-filter-mrr" type="number" min={0} step={1000} value={filtroMrrMin} onChange={(event) => setFiltroMrrMin(Math.max(0, Number(event.target.value)))} />
+                  </div>
+                </div>
+                <div className="filtro-grupo filtro-grupo-ticket" data-at-min={filtroTicketMin === 0 || undefined} data-at-max={filtroTicketMax === 10000000 || undefined}>
+                  <div className="round-filter-label">
+                    <span id="round-filter-ticket">Faixa de ticket</span>
+                    <InfoTooltip label="faixa de ticket" text="Selecione os valores mínimo e máximo para a meta total de captação da rodada." />
+                  </div>
+                  <RangeSlider
+                    min={0} max={10000000} step={50000} valueMin={filtroTicketMin} valueMax={filtroTicketMax}
+                    onChange={(min, max) => { setFiltroTicketMin(min); setFiltroTicketMax(max) }}
+                    minLabel="Mínimo" maxLabel="Máximo" labelledBy="round-filter-ticket" keyboardControls hideLabel
+                  />
+                </div>
               </div>
             </section>
             <section className="filtros-section" aria-labelledby="filtros-match-title">
-              <div className="filtros-section-heading"><span>03</span><div><h3 id="filtros-match-title">Compatibilidade e tração</h3><p>Priorize startups alinhadas à sua tese e com dados recentes.</p></div></div>
+              <div className="filtros-section-heading">
+                <DashboardArtwork src={matchArt} size={34} className="filtros-group-art" />
+                <div><h3 id="filtros-match-title">Compatibilidade e tração</h3><p>Aderência à sua tese e recência dos dados.</p></div>
+              </div>
               <div className="filtros-section-fields filtros-section-fields--match">
-                <div className="filtro-grupo"><label>Match mínimo</label><select value={filtroMatchMin} onChange={(event) => setFiltroMatchMin(Number(event.target.value))}><option value={0}>Qualquer match</option><option value={50}>50% ou mais</option><option value={70}>70% ou mais</option><option value={85}>85% ou mais</option></select></div>
-                <div className="filtro-grupo"><label>Atualização da tração</label><select value={filtroTracaoRecente} onChange={(event) => setFiltroTracaoRecente(Number(event.target.value))}><option value={0}>Qualquer período</option><option value={3}>Últimos 3 meses</option><option value={6}>Últimos 6 meses</option></select></div>
+                <div className="filtro-grupo">
+                  <div className="round-filter-label">
+                    <label htmlFor="round-filter-match">Match mínimo</label>
+                    <InfoTooltip label="match mínimo" text="Pontuação mínima de compatibilidade com sua tese, considerando segmentos, faixa de investimento, tração e localização." />
+                  </div>
+                  <FilterSelect id="round-filter-match" value={filtroMatchMin} onChange={(event) => setFiltroMatchMin(Number(event.target.value))}>
+                    <option value={0}>Qualquer match</option>
+                    <option value={50}>50% ou mais</option>
+                    <option value={70}>70% ou mais</option>
+                    <option value={85}>85% ou mais</option>
+                  </FilterSelect>
+                </div>
+                <div className="filtro-grupo">
+                  <div className="round-filter-label">
+                    <label htmlFor="round-filter-traction">Atualização da tração</label>
+                    <InfoTooltip label="atualização da tração" text="Compara o mês de referência dos dados de tração com o período escolhido. Qualquer período também inclui startups sem dados de tração." />
+                  </div>
+                  <FilterSelect id="round-filter-traction" value={filtroTracaoRecente} onChange={(event) => setFiltroTracaoRecente(Number(event.target.value))}>
+                    <option value={0}>Qualquer período</option>
+                    <option value={3}>Últimos 3 meses</option>
+                    <option value={6}>Últimos 6 meses</option>
+                  </FilterSelect>
+                </div>
               </div>
             </section>
           </div>
@@ -165,14 +254,23 @@ export function ExplorarRodadasPage({ onBack }: ExplorarRodadasPageProps) {
       </section>
       <section className="dashboard-section"><div className="section-header"><h2>Rodadas disponíveis</h2><p className="section-description">{loading ? 'Carregando rodadas...' : `${rodadasFiltradas.length} rodada${rodadasFiltradas.length === 1 ? '' : 's'} encontrada${rodadasFiltradas.length === 1 ? '' : 's'}`}</p></div>
         {loadError ? <EmptyState title="Não foi possível carregar as rodadas" text={loadError} /> : !loading && rodadasFiltradas.length === 0 ? <EmptyState title="Nenhuma rodada encontrada" text="Não há oportunidades reais que correspondam aos filtros atuais." /> : <div className="rodadas-grid">{rodadasFiltradas.map((rodada) => {
-          const connection = connections.find((item) => item.rodada.captacaoId === rodada.id)
-          return <RodadaCard key={rodada.id} rodada={rodada} match={rodada.match} connection={connection} cancelling={connection?.id === cancellingId} onDetails={() => setRodadaSelecionada(rodada)} onPropose={() => openProposal(rodada)} onCancel={() => connection && void cancelProposal(connection, rodada.startup.nomeStartup)} />
+          const connection = connectionForRound(rodada)
+          return <RodadaCard key={rodada.id} rodada={rodada} match={rodada.match} connection={connection} connectionCheck={connectionCheck} cancelling={connection?.id === cancellingId} onRetry={() => void refreshConnections()} onDetails={() => setRodadaSelecionada(rodada)} onPropose={() => openProposal(rodada)} onCancel={() => connection && void cancelProposal(connection, rodada.startup.nomeStartup)} />
         })}</div>}
       </section>
     </div>
-    {rodadaSelecionada && <StartupDetailsModal rodada={rodadaSelecionada} connection={connections.find((item) => item.rodada.captacaoId === rodadaSelecionada.id)} cancelling={connections.some((item) => item.rodada.captacaoId === rodadaSelecionada.id && item.id === cancellingId)} onClose={() => setRodadaSelecionada(null)} onPropose={() => openProposal(rodadaSelecionada)} onCancel={(connection) => void cancelProposal(connection, rodadaSelecionada.startup.nomeStartup)} />}
-    {proposalRound && <ConnectionProposalModal rodada={proposalRound} onClose={() => setProposalRound(null)} onCreated={(connection) => { setConnections((current) => [connection, ...current]); setProposalRound(null) }} />}
+    {rodadaSelecionada && <StartupDetailsModal rodada={rodadaSelecionada} connection={selectedConnection} connectionCheck={connectionCheck} cancelling={selectedConnection?.id === cancellingId} onRetry={() => void refreshConnections()} onClose={() => setRodadaSelecionada(null)} onPropose={() => openProposal(rodadaSelecionada)} onCancel={(connection) => void cancelProposal(connection, rodadaSelecionada.startup.nomeStartup)} />}
+    {proposalRound && <ConnectionProposalModal rodada={proposalRound} canSubmit={connectionCheck === 'ready' && !proposalConnection} onConflict={() => void refreshConnections()} onClose={() => setProposalRound(null)} onCreated={(connection) => { saveConnection(connection); setProposalRound(null) }} />}
   </main>
+}
+
+function FilterSelect(props: ComponentProps<'select'>) {
+  return (
+    <div className="round-filter-select">
+      <select {...props} />
+      <ChevronDown size={16} aria-hidden="true" />
+    </div>
+  )
 }
 
 function EmptyState({ title, text }: { title: string; text: string }) { return <div className="activity-placeholder"><div className="activity-empty"><div className="activity-icon"><Search size={48} aria-hidden="true" /></div><h3>{title}</h3><p>{text}</p></div></div> }
@@ -182,7 +280,25 @@ function RodadaProgresso({ rodada }: { rodada: RodadaDisponivelData }) {
   return <div className="rodada-card-progresso"><div className="progresso-header"><span className="progresso-label">Progresso da rodada</span><span className="progresso-porcentagem">{progresso}%</span></div><div className="progresso-bar"><div className="progresso-fill" style={{ width: `${progresso}%` }} /></div><div className="progresso-footer"><span>{formatarMoeda(rodada.valorCaptado)} captados</span></div></div>
 }
 
-function RodadaCard({ rodada, match, connection, cancelling, onDetails, onPropose, onCancel }: { rodada: RodadaDisponivelData; match: MatchScoreData | null; connection?: ConnectionData; cancelling: boolean; onDetails: () => void; onPropose: () => void; onCancel: () => void }) {
+type RoundConnectionActionProps = {
+  connection?: ConnectionData
+  connectionCheck: ConnectionCheck
+  cancelling: boolean
+  onRetry: () => void
+  onPropose: () => void
+  onCancel: () => void
+}
+
+function RoundConnectionAction({ connection, connectionCheck, cancelling, onRetry, onPropose, onCancel, startupUserId, compact }: RoundConnectionActionProps & { startupUserId: string; compact?: boolean }) {
+  const sizeClass = compact ? ' button-compact' : ''
+  if (connectionCheck === 'loading') return <button className={`button button-outline${sizeClass}`} type="button" disabled><LoaderCircle className="feed-spin" size={17} aria-hidden="true" />Verificando conexão…</button>
+  if (connectionCheck === 'error') return <button className={`button button-outline${sizeClass}`} type="button" onClick={onRetry}>Verificar conexão novamente</button>
+  if (connection?.status === 'aceito') return <a className={`button button-navy${sizeClass}`} href={`/startups/${encodeURIComponent(startupUserId)}`}><UserRound size={17} aria-hidden="true" />Ver perfil</a>
+  if (connection) return <button className={`button button-proposal-cancel${sizeClass}`} type="button" disabled={cancelling} onClick={onCancel}>{cancelling ? <LoaderCircle className="feed-spin" size={17} aria-hidden="true" /> : <X size={17} aria-hidden="true" />}Cancelar proposta</button>
+  return <button className={`button button-navy${sizeClass}`} type="button" onClick={onPropose}>Tenho interesse <ArrowRight size={17} aria-hidden="true" /></button>
+}
+
+function RodadaCard({ rodada, match, onDetails, ...connectionAction }: RoundConnectionActionProps & { rodada: RodadaDisponivelData; match: MatchScoreData | null; onDetails: () => void }) {
   const { startup } = rodada
   const progresso = rodada.valorAlvo > 0 ? Math.min(100, Math.round((rodada.valorCaptado / rodada.valorAlvo) * 100)) : 0
   const fundacaoTexto = startup.dataFundacao ? `Fundada em ${formatarMesAno(startup.dataFundacao)}` : 'Fundação não informada'
@@ -211,7 +327,7 @@ function RodadaCard({ rodada, match, connection, cancelling, onDetails, onPropos
       {startup.tracao ? <TractionSummary tracao={startup.tracao} /> : <small>Esta startup ainda não informou seus sinais de tração.</small>}
     </div>
     {match && <MatchIndicator id={rodada.id} result={match} />}
-    <div className="startup-profile-preview-actions">{connection ? <button className="button button-proposal-cancel button-compact" type="button" disabled={cancelling} onClick={onCancel}>{cancelling ? <LoaderCircle className="feed-spin" size={16} /> : <X size={16} aria-hidden="true" />}Cancelar proposta</button> : <button className="button button-navy button-compact" type="button" onClick={onPropose}>Tenho interesse<ArrowRight size={16} aria-hidden="true" /></button>}<button className="button button-outline button-compact" type="button" onClick={onDetails}><Info size={16} aria-hidden="true" />Mais detalhes</button></div>
+    <div className="startup-profile-preview-actions"><RoundConnectionAction {...connectionAction} startupUserId={startup.usuarioId} compact /><button className="button button-outline button-compact" type="button" onClick={onDetails}><Info size={16} aria-hidden="true" />Mais detalhes</button></div>
   </div>
 }
 
@@ -227,10 +343,10 @@ function MatchFactor({ label, score, max }: { label: string; score: number; max:
   return <div className="match-tooltip-factor"><div><span>{label}</span><strong>{score}/{max}</strong></div><div><span style={{ width: `${Math.round((score / max) * 100)}%` }} /></div></div>
 }
 
-function StartupDetailsModal({ rodada, connection, cancelling, onClose, onPropose, onCancel }: { rodada: RodadaDisponivelData; connection?: ConnectionData; cancelling: boolean; onClose: () => void; onPropose: () => void; onCancel: (connection: ConnectionData) => void }) {
+function StartupDetailsModal({ rodada, onClose, onCancel, ...connectionAction }: Omit<RoundConnectionActionProps, 'onCancel'> & { rodada: RodadaDisponivelData; onClose: () => void; onCancel: (connection: ConnectionData) => void }) {
   const { startup } = rodada
   const videoEmbedUrl = startup.videoPitchUrl ? getYoutubeEmbedUrl(startup.videoPitchUrl) : null
-  return createPortal(<div className="details-modal-backdrop details-modal-backdrop--centered" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="details-modal details-modal--explore" role="dialog" aria-modal="true" aria-labelledby="startup-details-title"><button className="details-modal-close" type="button" onClick={onClose} aria-label="Fechar detalhes"><X size={20} aria-hidden="true" /></button><div className="details-modal-heading details-modal-heading--profile-link"><a className="details-modal-profile-image" href={`/startups/${startup.usuarioId}`} aria-label={`Ver perfil da ${startup.nomeStartup}`}><div className="rodada-card-logo"><img src={startup.imagemPerfil || genericStartupImage} alt={startup.imagemPerfil ? `Imagem de perfil da ${startup.nomeStartup}` : `Imagem padrão da ${startup.nomeStartup}`} /></div></a><div><p className="kicker">Detalhes da oportunidade</p><h2 id="startup-details-title"><a className="details-modal-profile-name" href={`/startups/${startup.usuarioId}`}>{startup.nomeStartup}</a></h2><p>{startup.segmentoNome}</p></div></div><div className="details-modal-progress"><div className="rodada-card-metricas"><div className="metrica-box"><span className="metrica-box-label">Meta</span><span className="metrica-box-valor">{formatarMoeda(rodada.valorAlvo)}</span></div></div><RodadaProgresso rodada={rodada} /></div><div className="details-modal-grid"><div><span>Equity oferecido</span><strong>{rodada.percentualEquityOferecido}%</strong></div><div><span>Fundação</span><strong>{formatarMesAno(startup.dataFundacao)}</strong></div></div>{startup.tracao && <div className="details-modal-section details-modal-section--traction"><h3>Tração comprovada</h3><TractionSummary tracao={startup.tracao} /><p>{startup.tracao.evidenciaTracao}</p><small>Dados de {formatarMesAno(startup.tracao.mesReferencia)}</small></div>}<div className="details-modal-section details-modal-section--about"><h3>Sobre a startup</h3><p className="details-modal-about-text">{startup.descricao || 'Descrição não informada.'}</p></div>{startup.segmentosSecundarios.length > 0 && <div className="details-modal-section"><h3>Segmentos secundários</h3><div className="details-modal-tags">{startup.segmentosSecundarios.map((segmento) => <span key={segmento}><SegmentIcon nome={segmento} />{segmento}</span>)}</div></div>} {(startup.cidade || startup.estado || startup.siteUrl || startup.linkedinUrl) && <div className="details-modal-section details-modal-section--links"><h3>Informações adicionais</h3><div className="details-modal-links">{(startup.cidade || startup.estado) && <span className="details-modal-link-item"><span className="details-modal-link-icon details-modal-link-icon--muted" aria-hidden="true"><MapPin size={14} /></span><span className="details-modal-link-label">{[startup.cidade, startup.estado].filter(Boolean).join(' - ')}</span></span>}{startup.siteUrl && <a className="details-modal-link-item details-modal-link-item--anchor" href={startup.siteUrl} target="_blank" rel="noreferrer"><span className="details-modal-link-icon details-modal-link-icon--teal" aria-hidden="true"><Globe size={14} /></span><span className="details-modal-link-label">Site da startup</span></a>}{startup.linkedinUrl && <a className="details-modal-link-item details-modal-link-item--anchor" href={startup.linkedinUrl} target="_blank" rel="noreferrer"><span className="details-modal-link-icon details-modal-link-icon--linkedin" aria-hidden="true"><img src={linkedinLogo} alt="" /></span><span className="details-modal-link-label">LinkedIn</span></a>}</div></div>}{videoEmbedUrl && <div className="details-modal-section"><h3>Vídeo de pitch</h3><div className="details-modal-video"><iframe src={videoEmbedUrl} title={`Vídeo de pitch da ${startup.nomeStartup}`} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div></div>}<div className="details-modal-actions">{connection ? <button className="button button-proposal-cancel" type="button" disabled={cancelling} onClick={() => onCancel(connection)}>{cancelling ? <LoaderCircle className="feed-spin" size={17} /> : <X size={17} aria-hidden="true" />}Cancelar proposta</button> : <button className="button button-navy" type="button" onClick={onPropose}>Tenho interesse <ArrowRight size={17} aria-hidden="true" /></button>}</div></section></div>, document.body)
+  return createPortal(<div className="details-modal-backdrop details-modal-backdrop--centered" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="details-modal details-modal--explore" role="dialog" aria-modal="true" aria-labelledby="startup-details-title"><button className="details-modal-close" type="button" onClick={onClose} aria-label="Fechar detalhes"><X size={20} aria-hidden="true" /></button><div className="details-modal-heading details-modal-heading--profile-link"><a className="details-modal-profile-image" href={`/startups/${startup.usuarioId}`} aria-label={`Ver perfil da ${startup.nomeStartup}`}><div className="rodada-card-logo"><img src={startup.imagemPerfil || genericStartupImage} alt={startup.imagemPerfil ? `Imagem de perfil da ${startup.nomeStartup}` : `Imagem padrão da ${startup.nomeStartup}`} /></div></a><div><p className="kicker">Detalhes da oportunidade</p><h2 id="startup-details-title"><a className="details-modal-profile-name" href={`/startups/${startup.usuarioId}`}>{startup.nomeStartup}</a></h2><p>{startup.segmentoNome}</p></div></div><div className="details-modal-progress"><div className="rodada-card-metricas"><div className="metrica-box"><span className="metrica-box-label">Meta</span><span className="metrica-box-valor">{formatarMoeda(rodada.valorAlvo)}</span></div></div><RodadaProgresso rodada={rodada} /></div><div className="details-modal-grid"><div><span>Equity oferecido</span><strong>{rodada.percentualEquityOferecido}%</strong></div><div><span>Fundação</span><strong>{formatarMesAno(startup.dataFundacao)}</strong></div></div>{startup.tracao && <div className="details-modal-section details-modal-section--traction"><h3>Tração comprovada</h3><TractionSummary tracao={startup.tracao} /><p>{startup.tracao.evidenciaTracao}</p><small>Dados de {formatarMesAno(startup.tracao.mesReferencia)}</small></div>}<div className="details-modal-section details-modal-section--about"><h3>Sobre a startup</h3><p className="details-modal-about-text">{startup.descricao || 'Descrição não informada.'}</p></div>{startup.segmentosSecundarios.length > 0 && <div className="details-modal-section"><h3>Segmentos secundários</h3><div className="details-modal-tags">{startup.segmentosSecundarios.map((segmento) => <span key={segmento}><SegmentIcon nome={segmento} />{segmento}</span>)}</div></div>} {(startup.cidade || startup.estado || startup.siteUrl || startup.linkedinUrl) && <div className="details-modal-section details-modal-section--links"><h3>Informações adicionais</h3><div className="details-modal-links">{(startup.cidade || startup.estado) && <span className="details-modal-link-item"><span className="details-modal-link-icon details-modal-link-icon--muted" aria-hidden="true"><MapPin size={14} /></span><span className="details-modal-link-label">{[startup.cidade, startup.estado].filter(Boolean).join(' - ')}</span></span>}{startup.siteUrl && <a className="details-modal-link-item details-modal-link-item--anchor" href={startup.siteUrl} target="_blank" rel="noreferrer"><span className="details-modal-link-icon details-modal-link-icon--teal" aria-hidden="true"><Globe size={14} /></span><span className="details-modal-link-label">Site da startup</span></a>}{startup.linkedinUrl && <a className="details-modal-link-item details-modal-link-item--anchor" href={startup.linkedinUrl} target="_blank" rel="noreferrer"><span className="details-modal-link-icon details-modal-link-icon--linkedin" aria-hidden="true"><img src={linkedinLogo} alt="" /></span><span className="details-modal-link-label">LinkedIn</span></a>}</div></div>}{videoEmbedUrl && <div className="details-modal-section"><h3>Vídeo de pitch</h3><div className="details-modal-video"><iframe src={videoEmbedUrl} title={`Vídeo de pitch da ${startup.nomeStartup}`} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div></div>}<div className="details-modal-actions"><RoundConnectionAction {...connectionAction} startupUserId={startup.usuarioId} onCancel={() => connectionAction.connection && onCancel(connectionAction.connection)} /></div></section></div>, document.body)
 }
 
 function TractionSummary({ tracao }: { tracao: NonNullable<RodadaDisponivelData['startup']['tracao']> }) {

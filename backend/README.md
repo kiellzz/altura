@@ -82,6 +82,9 @@ mvn spring-boot:run
 - A API deriva o usuário do `sub` do JWT e nunca confia em um `usuarioId` enviado pelo navegador.
 - Contas reais são criadas pela tela ou pela API. Para desenvolvimento, o script
   `../database/20261015_test_accounts.sql` prepara dois perfis completos de teste.
+- Os perfis `startup.teste@altura.com` e `investidor.teste@altura.com` são protegidos
+  contra edição e exclusão. O reset remove somente negociações entre essas duas contas,
+  preservando qualquer interação com outros usuários.
 
 Rotas públicas:
 
@@ -105,6 +108,8 @@ Rotas autenticadas:
 - `GET|POST /api/connections`
 - `PATCH /api/connections/{connectionId}/status` (startup)
 - `GET|POST /api/connections/{connectionId}/messages` (match aceito)
+- `POST /api/connections/{connectionId}/messages` com `multipart/form-data` (texto opcional + imagem comprimida)
+- `POST /api/demo/reset` (somente uma das duas contas oficiais de demonstração)
 
 Se o schema principal já foi aplicado antes da criação do feed, execute uma vez
 `../database/20261015_feed.sql` no SQL Editor do Neon. Novos bancos podem usar
@@ -118,6 +123,10 @@ sem as variáveis de storage, mas nesse estado aceita apenas texto e vídeos do 
 Se o schema principal já foi aplicado antes do sistema de conversas, execute uma vez
 `../database/20261015_connections.sql`. O chat é liberado somente depois que a startup
 aceita a manifestação de interesse do investidor.
+
+Para habilitar imagens em conversas em um banco existente, execute também
+`../database/20261023_chat_images.sql`. As imagens reutilizam o bucket privado, a
+validação binária e as URLs assinadas do feed; o banco guarda somente a chave do objeto.
 
 ## Testar e empacotar
 

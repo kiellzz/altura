@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="base" x1="0" x2="1240" y1="160" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#161a39"/>
+      <stop offset=".51" stop-color="#292d62"/>
+      <stop offset="1" stop-color="#424787"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="560" x2="1220" y1="148" y2="5" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7377ef" stop-opacity="0"/>
+      <stop offset="1" stop-color="#a3a7fc" stop-opacity=".24"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="620" x2="1180" y1="190" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8a91f5" stop-opacity="0"/>
+      <stop offset="1" stop-color="#c3c6ff" stop-opacity=".53"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#base)" d="M0 0h1240v200H0z"/>
+  <path fill="url(#ribbon)" d="M449 200c205-11 321-57 435-128C969 19 1061-7 1127 0h113v200z"/>
+  <path fill="#171a3f" fill-opacity=".25" d="M724 200c157-27 256-112 334-176l182 124v52z"/>
+  <path fill="none" stroke="url(#arc)" d="M351 202c271-5 414-69 535-141C972 10 1059-8 1130 0M505 202c219-11 337-62 451-135 102-65 188-68 285-31M744 202c143-21 235-103 314-178l182 124"/>
+  <path fill="none" stroke="#d8d9ff" stroke-opacity=".13" d="M983 200l116-112 141 104M1081 200l88-83 71 54"/>
+  <circle cx="1058" cy="24" r="3" fill="#d7daff" fill-opacity=".53"/>
+  <circle cx="1099" cy="88" r="2.5" fill="#b6bafa" fill-opacity=".61"/>
+</svg>

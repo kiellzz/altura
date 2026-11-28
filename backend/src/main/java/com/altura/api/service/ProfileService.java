@@ -43,7 +43,7 @@ public class ProfileService {
     public MeResponse me(UUID userId) {
         AuthUser user = requireUser(userId);
         return new MeResponse(user.id(), user.name(), user.type(), user.active(),
-                repository.profileExists(userId, user.type()));
+                repository.profileExists(userId, user.type()), DemoAccounts.isDemo(user));
     }
 
     @Transactional(readOnly = true)
@@ -53,7 +53,7 @@ public class ProfileService {
 
     @Transactional
     public StartupProfileResponse saveStartup(UUID userId, StartupProfileRequest request) {
-        requireType(userId, "startup");
+        requireMutableType(userId, "startup");
         validateStartup(request);
         validateProfileImage(request.imagemPerfil());
         authRepository.updateName(userId, request.nomeResponsavel());
@@ -76,13 +76,13 @@ public class ProfileService {
 
     @Transactional
     public void deleteStartup(UUID userId) {
-        requireType(userId, "startup");
+        requireMutableType(userId, "startup");
         repository.deleteStartup(userId);
     }
 
     @Transactional
     public InvestorProfileResponse saveInvestor(UUID userId, InvestorProfileRequest request) {
-        requireType(userId, "investidor");
+        requireMutableType(userId, "investidor");
         validateProfileImage(request.imagemPerfil());
         if (request.ticketMin() == null || request.ticketMax() == null
                 || request.ticketMin().signum() < 0 || request.ticketMax().signum() <= 0
@@ -109,7 +109,7 @@ public class ProfileService {
 
     @Transactional
     public void deleteInvestor(UUID userId) {
-        requireType(userId, "investidor");
+        requireMutableType(userId, "investidor");
         repository.deleteInvestor(userId);
     }
 
@@ -169,6 +169,17 @@ public class ProfileService {
         AuthUser user = requireUser(userId);
         if (!expected.equals(user.type())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Este recurso não está disponível para seu tipo de perfil.");
+        }
+    }
+
+    private void requireMutableType(UUID userId, String expected) {
+        AuthUser user = requireUser(userId);
+        if (!expected.equals(user.type())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Este recurso não está disponível para seu tipo de perfil.");
+        }
+        if (DemoAccounts.isDemo(user)) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "O perfil das contas de demonstração é protegido e não pode ser alterado ou excluído.");
         }
     }
 }

@@ -7,6 +7,7 @@ export interface Usuario {
   nome: string
   tipo: TipoUsuario
   ativo: boolean
+  demo: boolean
 }
 
 export interface AuthUser {

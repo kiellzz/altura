@@ -1,8 +1,10 @@
-import { Camera, Check, Trash2, X } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { Building2, Camera, Check, Trash2, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import genericInvestorImage from '../assets/generic_Investor.png'
 import genericStartupImage from '../assets/generic_Startup.png'
 import { prepararImagemPerfil, validarArquivoImagemPerfil } from '../utils/imagemPerfil'
+import { OptionalFieldLabel } from './OptionalFieldLabel'
 
 const TAMANHO_AREA_RECORTE = 280
 
@@ -15,23 +17,44 @@ interface ProfileImageFieldProps {
   tipo: 'startup' | 'investidor'
   value: string
   onChange: (value: string) => void
+  compact?: boolean
+  readOnly?: boolean
 }
 
-export function ProfileImageField({ tipo, value, onChange }: ProfileImageFieldProps) {
+export function ProfileImageField({ tipo, value, onChange, compact = false, readOnly = false }: ProfileImageFieldProps) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
+  const uploadRef = useRef<HTMLButtonElement>(null)
+  const cropAreaRef = useRef<HTMLDivElement>(null)
   const [erro, setErro] = useState('')
   const [processando, setProcessando] = useState(false)
   const [imagemSelecionada, setImagemSelecionada] = useState<ImagemSelecionada | null>(null)
   const [dimensoes, setDimensoes] = useState({ largura: 0, altura: 0 })
   const [zoom, setZoom] = useState(1)
   const [deslocamento, setDeslocamento] = useState({ x: 0, y: 0 })
+  const [dragOver, setDragOver] = useState(false)
+  const [cropSize, setCropSize] = useState(TAMANHO_AREA_RECORTE)
   const arraste = useRef<{ inicioX: number; inicioY: number; origemX: number; origemY: number } | null>(null)
   const fallback = tipo === 'startup' ? genericStartupImage : genericInvestorImage
   const titulo = tipo === 'startup' ? 'Logo ou imagem de perfil' : 'Foto de perfil'
+  const objectUrl = imagemSelecionada?.url
+
+  useEffect(() => {
+    if (objectUrl) return () => URL.revokeObjectURL(objectUrl)
+  }, [objectUrl])
+
+  useEffect(() => {
+    const area = cropAreaRef.current
+    if (!objectUrl || !area) return
+    const measure = () => setCropSize(area.clientWidth)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(area)
+    return () => observer.disconnect()
+  }, [objectUrl])
 
   const selecionar = (arquivo?: File) => {
-    if (!arquivo) return
+    if (!arquivo || readOnly || processando) return
     setErro('')
     try {
       validarArquivoImagemPerfil(arquivo)
@@ -47,10 +70,10 @@ export function ProfileImageField({ tipo, value, onChange }: ProfileImageFieldPr
   }
 
   const fecharRecorte = () => {
-    if (imagemSelecionada) URL.revokeObjectURL(imagemSelecionada.url)
     setImagemSelecionada(null)
     setDimensoes({ largura: 0, altura: 0 })
     arraste.current = null
+    requestAnimationFrame(() => uploadRef.current?.focus())
   }
 
   const aplicarRecorte = async () => {
@@ -62,7 +85,7 @@ export function ProfileImageField({ tipo, value, onChange }: ProfileImageFieldPr
         zoom,
         deslocamentoX: deslocamento.x,
         deslocamentoY: deslocamento.y,
-        tamanhoArea: TAMANHO_AREA_RECORTE,
+        tamanhoArea: cropSize,
       }))
       fecharRecorte()
     } catch (error) {
@@ -74,11 +97,11 @@ export function ProfileImageField({ tipo, value, onChange }: ProfileImageFieldPr
 
   const limitarDeslocamento = (x: number, y: number, proximoZoom = zoom) => {
     if (!dimensoes.largura || !dimensoes.altura) return { x: 0, y: 0 }
-    const escalaBase = Math.max(TAMANHO_AREA_RECORTE / dimensoes.largura, TAMANHO_AREA_RECORTE / dimensoes.altura)
+    const escalaBase = Math.max(cropSize / dimensoes.largura, cropSize / dimensoes.altura)
     const largura = dimensoes.largura * escalaBase * proximoZoom
     const altura = dimensoes.altura * escalaBase * proximoZoom
-    const limiteX = Math.max(0, (largura - TAMANHO_AREA_RECORTE) / 2)
-    const limiteY = Math.max(0, (altura - TAMANHO_AREA_RECORTE) / 2)
+    const limiteX = Math.max(0, (largura - cropSize) / 2)
+    const limiteY = Math.max(0, (altura - cropSize) / 2)
     return {
       x: Math.max(-limiteX, Math.min(limiteX, x)),
       y: Math.max(-limiteY, Math.min(limiteY, y)),
@@ -87,28 +110,44 @@ export function ProfileImageField({ tipo, value, onChange }: ProfileImageFieldPr
 
   const estiloImagemRecorte = () => {
     if (!dimensoes.largura || !dimensoes.altura) return undefined
-    const escalaBase = Math.max(TAMANHO_AREA_RECORTE / dimensoes.largura, TAMANHO_AREA_RECORTE / dimensoes.altura)
+    const escalaBase = Math.max(cropSize / dimensoes.largura, cropSize / dimensoes.altura)
     const escala = escalaBase * zoom
     const largura = dimensoes.largura * escala
     const altura = dimensoes.altura * escala
     return {
       width: largura,
       height: altura,
-      left: (TAMANHO_AREA_RECORTE - largura) / 2 + deslocamento.x,
-      top: (TAMANHO_AREA_RECORTE - altura) / 2 + deslocamento.y,
+      left: (cropSize - largura) / 2 + deslocamento.x,
+      top: (cropSize - altura) / 2 + deslocamento.y,
     }
   }
 
   return (
-    <div className="profile-image-field">
-      <span className="profile-image-label">{titulo} <span className="optional-label">(opcional)</span></span>
-      <div className="profile-image-control">
+    <div className={compact ? 'profile-image-field profile-image-field--compact' : 'profile-image-field'}>
+      <span className="profile-image-label">{titulo} {compact ? <OptionalFieldLabel /> : <span className="optional-label">(opcional)</span>}</span>
+      <div className={`profile-image-control${dragOver ? ' is-drag-over' : ''}`}
+        onDragOver={compact ? (event) => {
+          event.preventDefault()
+          if (readOnly || processando || !event.dataTransfer.types.includes('Files')) return
+          event.dataTransfer.dropEffect = 'copy'
+          setDragOver(true)
+        } : undefined}
+        onDragLeave={compact ? (event) => {
+          if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDragOver(false)
+        } : undefined}
+        onDrop={compact ? (event) => {
+          event.preventDefault()
+          setDragOver(false)
+          selecionar(event.dataTransfer.files[0])
+        } : undefined}
+      >
         <div className={`profile-image-preview profile-image-preview-${tipo}`}>
-          <img src={value || fallback} alt={value ? `Prévia da ${titulo.toLowerCase()}` : ''} />
+          {compact && !value ? <Building2 size={24} aria-hidden="true" /> : <img src={value || fallback} alt={value ? `Prévia da ${titulo.toLowerCase()}` : ''} />}
         </div>
         <div className="profile-image-copy">
+          {readOnly ? <small>{value ? 'Imagem cadastrada' : 'Sem imagem cadastrada'}</small> : <>
           <div className="profile-image-actions">
-            <button className="button button-outline button-compact" type="button" disabled={processando} onClick={() => inputRef.current?.click()}>
+            <button ref={uploadRef} className="button button-outline button-compact" type="button" disabled={processando} onClick={() => inputRef.current?.click()}>
               <Camera size={16} aria-hidden="true" />
               {processando ? 'Processando...' : value ? 'Trocar imagem' : 'Adicionar imagem'}
             </button>
@@ -119,8 +158,9 @@ export function ProfileImageField({ tipo, value, onChange }: ProfileImageFieldPr
               </button>
             )}
           </div>
-          <small>JPG, PNG ou WebP, com até 5 MB. A imagem será recortada em formato quadrado.</small>
+          <small>{compact ? 'Arraste uma imagem ou selecione um arquivo. JPG, PNG ou WebP até 5 MB.' : 'JPG, PNG ou WebP, com até 5 MB. A imagem será recortada em formato quadrado.'}</small>
           {erro && <small className="form-error" role="alert">{erro}</small>}
+          </>}
         </div>
       </div>
       <input
@@ -128,18 +168,33 @@ export function ProfileImageField({ tipo, value, onChange }: ProfileImageFieldPr
         id={inputId}
         className="profile-image-input"
         type="file"
+        tabIndex={-1}
+        disabled={readOnly}
         accept="image/jpeg,image/png,image/webp"
         onChange={(event) => selecionar(event.target.files?.[0])}
       />
-      {imagemSelecionada && (
+      {imagemSelecionada && createPortal(
         <div className="profile-crop-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !processando) fecharRecorte() }}>
-          <section className="profile-crop-modal" role="dialog" aria-modal="true" aria-labelledby={`${inputId}-crop-title`}>
+          <section className="profile-crop-modal" role="dialog" aria-modal="true" aria-labelledby={`${inputId}-crop-title`}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !processando) { event.stopPropagation(); fecharRecorte() }
+              if (event.key !== 'Tab') return
+              const controls = event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)')
+              const first = controls[0]
+              const last = controls[controls.length - 1]
+              if ((!event.shiftKey && event.target === last) || (event.shiftKey && event.target === first)) {
+                event.preventDefault()
+                const target = event.shiftKey ? last : first
+                target?.focus()
+              }
+            }}>
             <div className="profile-crop-heading">
               <div><span className="kicker">Ajustar imagem</span><h2 id={`${inputId}-crop-title`}>Escolha o enquadramento</h2></div>
-              <button type="button" onClick={fecharRecorte} disabled={processando} aria-label="Fechar editor de imagem"><X size={20} /></button>
+              <button type="button" onClick={fecharRecorte} disabled={processando} aria-label="Fechar editor de imagem" autoFocus><X size={20} /></button>
             </div>
             <p>Arraste a imagem e use o zoom até deixar o perfil como deseja.</p>
             <div
+              ref={cropAreaRef}
               className={`profile-crop-area profile-crop-area-${tipo}`}
               onPointerDown={(event) => {
                 arraste.current = { inicioX: event.clientX, inicioY: event.clientY, origemX: deslocamento.x, origemY: deslocamento.y }
@@ -188,7 +243,8 @@ export function ProfileImageField({ tipo, value, onChange }: ProfileImageFieldPr
               </button>
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
