@@ -126,6 +126,13 @@ public class ProfileService {
     }
 
     private void validateStartup(StartupProfileRequest request) {
+        String nomeStartup = request.nomeStartup();
+        if (nomeStartup == null || nomeStartup.isBlank()
+                || nomeStartup.length() < 2 || nomeStartup.length() > 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Informe um nome de startup válido, com 2 a 100 caracteres.");
+        }
+
         if (request.dataFundacao().isAfter(LocalDate.now())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "A data de fundação não pode estar no futuro.");
         }

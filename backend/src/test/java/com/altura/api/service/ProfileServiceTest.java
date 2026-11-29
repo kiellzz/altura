@@ -16,8 +16,6 @@ import com.altura.api.repository.ProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.RecordComponent;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -67,7 +65,7 @@ class ProfileServiceTest {
     @Test
     void identifiesAndProtectsDemoProfile() {
         ProfileService demoService = new ProfileService(repository,
-                new StartupAuthRepository(userId, DemoAccounts.STARTUP_EMAIL), new MatchCalculator());
+                new StartupAuthRepository(userId, DemoAccounts.STARTUP_EMAIL, "startup"), new MatchCalculator());
 
         assertThat(demoService.me(userId).demo()).isTrue();
         assertThatThrownBy(() -> demoService.saveStartup(userId,
@@ -76,6 +74,8 @@ class ProfileServiceTest {
                     assertThat(exception.status().value()).isEqualTo(403);
                     assertThat(exception.getMessage()).contains("demonstração");
                 });
+    }
+
     // PER-03: aceita uma startup com dados de tração válidos e encaminha os dados ao repositório.
     @Test
     void savesValidStartupProfile() {
@@ -103,11 +103,10 @@ class ProfileServiceTest {
     }
 
     // PER-05: valida a delegação do cadastro de investidor para o repositório.
-    // Os campos concretos de InvestorProfileRequest precisam ser conferidos com seu DTO.
     @Test
     void savesValidInvestorProfile() {
         service = new ProfileService(repository,
-                new StartupAuthRepository(userId, "investidor"), new MatchCalculator());
+                new StartupAuthRepository(userId, "teste@altura.local", "investidor"), new MatchCalculator());
         InvestorProfileRequest request = investorRequestForTest();
 
         service.saveInvestor(userId, request);
@@ -120,11 +119,16 @@ class ProfileServiceTest {
     // PER-06: rejeita dados obrigatórios inválidos antes de persistir a startup.
     @Test
     void rejectsStartupWithInvalidRequiredFields() {
-        StartupProfileRequest request = startupRequestWithName("");
+        for (String name : new String[] {null, "", "   ", "A", "A".repeat(101)}) {
+            StartupProfileRequest request = startupRequestWithName(name);
 
-        assertThatThrownBy(() -> service.saveStartup(userId, request))
-                .isInstanceOf(ApiException.class);
-        assertThat(repository.startupSaveCount).isZero();
+            assertThatThrownBy(() -> service.saveStartup(userId, request))
+                    .isInstanceOfSatisfying(ApiException.class, exception -> {
+                        assertThat(exception.status().value()).isEqualTo(400);
+                        assertThat(exception.getMessage()).contains("nome de startup");
+                    });
+            assertThat(repository.startupSaveCount).isZero();
+        }
     }
 
     private StartupProfileRequest startupRequestWithName(String name) {
@@ -139,53 +143,12 @@ class ProfileServiceTest {
                         new BigDecimal("10"), "aberta", null), traction);
     }
 
-    /**
-     * Sem o código-fonte de InvestorProfileRequest, a montagem dos dados é provisória.
-     * Usa os componentes declarados pelo record para evitar supor a assinatura do construtor.
-     * Revisar valores de acordo com as regras de validação do DTO real antes da execução.
-     */
     private InvestorProfileRequest investorRequestForTest() {
-        try {
-            RecordComponent[] fields = InvestorProfileRequest.class.getRecordComponents();
-            if (fields == null) {
-                throw new IllegalStateException("InvestorProfileRequest não é um record; revisar o teste PER-05.");
-            }
-            Class<?>[] types = new Class<?>[fields.length];
-            Object[] values = new Object[fields.length];
-            for (int i = 0; i < fields.length; i++) {
-                types[i] = fields[i].getType();
-                values[i] = investorFieldValue(fields[i].getName(), types[i]);
-            }
-            Constructor<InvestorProfileRequest> constructor = InvestorProfileRequest.class.getDeclaredConstructor(types);
-            constructor.setAccessible(true);
-            return constructor.newInstance(values);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Adaptar a construção de InvestorProfileRequest no PER-05.", e);
-        }
-    }
-
-    private Object investorFieldValue(String field, Class<?> type) {
-        String key = field.toLowerCase(java.util.Locale.ROOT);
-        if (type == String.class) {
-            if (key.contains("email")) return "investidor@altura.local";
-            if (key.contains("site") || key.contains("url") || key.contains("linkedin"))
-                return "https://example.com";
-            if (key.contains("uf") || key.equals("estado")) return "PE";
-            if (key.contains("cidade")) return "Recife";
-            if (key.contains("cnpj") || key.contains("cpf")) return "12345678000199";
-            if (key.contains("tipo")) return "investidor";
-            if (key.contains("tese") || key.contains("descricao") || key.contains("bio"))
-                return "Investidor interessado em startups de tecnologia.";
-            return "Investidor Teste";
-        }
-        if (type == BigDecimal.class) return new BigDecimal("1000000");
-        if (type == Long.class || type == long.class) return 1L;
-        if (type == Integer.class || type == int.class) return 1;
-        if (type == Boolean.class || type == boolean.class) return true;
-        if (type == LocalDate.class) return LocalDate.now().minusYears(3);
-        if (type == UUID.class) return userId;
-        if (type == List.class) return List.of(1L);
-        return null;
+        return new InvestorProfileRequest(
+                "Investidor Teste", "12345678901", "investidor",
+                "Investidor interessado em startups de tecnologia.", List.of(1L),
+                null, null, "Recife", "PE", null, null, null,
+                new BigDecimal("100000"), new BigDecimal("1000000"));
     }
 
     private StartupProfileRequest validRequest(String referenceMonth, boolean withSignal) {
@@ -247,16 +210,11 @@ class ProfileServiceTest {
         private AuthUser user;
 
         private StartupAuthRepository(UUID userId) {
-            this(userId, "teste@altura.local");
+            this(userId, "teste@altura.local", "startup");
         }
 
-        private StartupAuthRepository(UUID userId, String email) {
-            user = new AuthUser(userId, email, "hash", "Responsável", "startup", true);
-            this(userId, "startup");
-        }
-
-        private StartupAuthRepository(UUID userId, String type) {
-            user = new AuthUser(userId, "teste@altura.local", "hash", "Responsável", type, true);
+        private StartupAuthRepository(UUID userId, String email, String role) {
+            user = new AuthUser(userId, email, "hash", "Responsável", role, true);
         }
 
         @Override public Optional<AuthUser> findById(UUID id) { return Optional.ofNullable(user); }

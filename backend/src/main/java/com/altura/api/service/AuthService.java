@@ -54,12 +54,16 @@ public class AuthService {
 
     @Transactional
     public AuthTokenResponse register(RegisterRequest request) {
-        if (repository.findByEmail(request.email()).isPresent()) {
+        String email = request.email();
+        if (email == null || !email.matches("[^\\s@]+@[^\\s@]+")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Informe um e-mail válido.");
+        }
+        if (repository.findByEmail(email).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "Este e-mail já está cadastrado. Tente entrar.");
         }
-        String defaultName = request.email().substring(0, request.email().indexOf('@'));
+        String defaultName = email.substring(0, email.indexOf('@'));
         AuthUser user = new AuthUser(
-                UUID.randomUUID(), request.email(), passwordEncoder.encode(request.password()),
+                UUID.randomUUID(), email, passwordEncoder.encode(request.password()),
                 request.nome() == null || request.nome().isBlank() ? defaultName : request.nome(),
                 request.tipo(), true);
         AuthUser saved;

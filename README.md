@@ -19,6 +19,15 @@
   <img src="https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
   <img src="https://img.shields.io/badge/Spring%20Boot-3-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot" />
   <img src="https://img.shields.io/badge/Tailwind-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind" />
+  <img src="https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 17" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/kiellzz/altura/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/kiellzz/altura/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%2FCD" alt="Status do pipeline de CI/CD" />
+  </a>
+  <img src="https://img.shields.io/badge/Tests-JUnit%205-25A162?style=for-the-badge&logo=junit5&logoColor=white" alt="JUnit 5" />
+  <img src="https://img.shields.io/badge/Database-PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
 </p>
 
 ---
@@ -32,8 +41,9 @@ A **ALTURA** conecta **startups com tração em busca de captação** a **invest
 
 O frontend é uma SPA em **React 19 + TypeScript**; o **Spring Boot 3** cuida de autenticação, validações e API, com **PostgreSQL (Neon)**.
 
-Link do Website: https://altura-ruby.vercel.app/
-Deploy do Front (Vercel) e Back (Render) mantido por Eduardo Soares
+**Website:** [altura-ruby.vercel.app](https://altura-ruby.vercel.app/)
+
+Deploy do frontend (Vercel) e backend (Render) mantido por Eduardo Soares.
 
 ---
 
@@ -51,14 +61,13 @@ Deploy do Front (Vercel) e Back (Render) mantido por Eduardo Soares
 - **Match personalizado:** pontuação calculada no backend por segmentos, faixa de investimento, tração e localização, com explicação dos fatores.
 - **Indicadores reais:** os painéis usam rodadas, conexões e investimentos efetivamente registrados, sem números simulados.
 - **Atualização em tempo real:** mensagens, conexões, propostas, notificações e alterações de rodada são propagadas por WebSocket.
-- **Feed de tração:** publicações com categorias, métrica em destaque, imagem ou vídeo do YouTube, curtidas e comentários.
+- **Feed de tração:** publicações com categorias, métrica em destaque, imagem ou vídeo do YouTube, curtidas, comentários e exclusão pelo autor.
 - **Imagens nas conversas:** envio de JPG, PNG ou WebP com compressão automática, legenda opcional, armazenamento privado e atualização em tempo real.
 - **Contas de demonstração protegidas:** os dois perfis oficiais de teste e a rodada da startup ficam disponíveis em modo somente leitura; o painel oferece um botão para reiniciar investimentos, propostas, mensagens e conexões criados entre eles.
 - **Conexões e matches:** investidores podem demonstrar interesse em uma rodada; startups aceitam ou recusam solicitações e ambas as partes acompanham o status da conexão.
 - **Conversas privadas:** chat liberado após uma conexão aceita, com histórico persistido e atualização em tempo real via WebSocket.
 - **Contrapropostas na conversa:** depois do aceite, startup e investidor podem negociar por mensagens as condições da rodada — como valor, participação e próximos passos — e apresentar contrapropostas diretamente no chat. O histórico da negociação permanece registrado para os dois lados.
 - **Notificações:** central de notificações para novas conexões, mudanças de status, mensagens, curtidas e comentários, com contador de não lidas e ações para marcar como lidas ou limpar a lista.
-- **Feed de tração:** publicações com categorias, métrica em destaque, imagem ou vídeo do YouTube, curtidas, comentários e exclusão pelo autor.
 - **Acessibilidade e experiência:** navegação SPA com History API, rotas protegidas, estados de carregamento, transições de página, suporte a tema claro/escuro e link para pular ao conteúdo.
 
 ### Imagens do feed e das conversas
@@ -144,6 +153,8 @@ Para adicionar uma tela:
 - **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS 4, Zod 4, lucide-react.
 - **Backend:** Java 17, Spring Boot 3, Spring Security, Spring JDBC, WebSocket, JWT, BCrypt.
 - **Banco:** PostgreSQL no Neon (acesso só pelo backend, via TLS).
+- **Testes:** JUnit 5, AssertJ e Maven.
+- **CI/CD:** GitHub Actions e Docker.
 - **Schema:** `database/altura_schema.sql`. Em banco existente, execute todas as migrations ainda pendentes em ordem de nome antes de reiniciar a API.
 
 ---
@@ -152,9 +163,13 @@ Para adicionar uma tela:
 
 ```text
 altura/
-├── backend/     # API Spring Boot e repositórios JDBC
+├── .github/     # Workflows do GitHub Actions
+├── backend/     # API Spring Boot, repositórios JDBC e testes
+│   └── src/
+│       ├── main/    # Código da aplicação
+│       └── test/    # Testes automatizados
 ├── database/    # Schema e migrations PostgreSQL
-├── docs/        # openapi.yaml
+├── docs/        # openapi.yaml e documentação de deploy
 ├── public/      # Assets estáticos
 └── src/
     ├── auth/        # Contexto e API de autenticação
@@ -179,14 +194,13 @@ Principais grupos de endpoints autenticados:
 - **Conexões e mensagens:** `/api/connections`, `/api/connections/{connectionId}/status` e `/api/connections/{connectionId}/messages`.
 - **Notificações:** `/api/notifications`, `/api/notifications/unread-count`, marcação individual/em massa como lida e limpeza da lista.
 
-O canal WebSocket autenticado fica disponível em `/ws` e publica eventos de novas
-mensagens e remoção de conexões para manter a tela de conversas sincronizada.
+O canal WebSocket autenticado fica disponível em `/ws` e publica eventos de novas mensagens e remoção de conexões para manter a tela de conversas sincronizada.
 
 ---
 
 ## ⚖ LGPD
 
-O projeto segue *Privacy by Design* (Lei nº 13.709/2018): coleta mínima de dados, controle de acesso pelo `sub` do JWT, senhas em BCrypt, refresh tokens em SHA-256 e direitos do titular via edição e exclusão de perfil.
+O projeto segue princípios de *Privacy by Design* (Lei nº 13.709/2018): coleta mínima de dados, controle de acesso pelo `sub` do JWT, senhas em BCrypt, refresh tokens em SHA-256 e direitos do titular via edição e exclusão de perfil.
 
 ---
 
@@ -196,22 +210,78 @@ Pré-requisitos: Node.js 20+, npm, Java 17 e Maven 3.9+.
 
 ```bash
 git clone https://github.com/kiellzz/altura.git
-cd altura_p.i_2026.2
+cd altura
 npm install
 
 # Frontend: crie .env com VITE_API_URL=http://localhost:8080/api
 # Backend: configure backend/.env a partir de backend/.env.example
+```
 
-cd backend && mvn spring-boot:run   # terminal 1
-npm run dev                         # terminal 2 (na raiz)
+Em dois terminais, a partir da raiz do projeto:
+
+**Terminal 1 — Backend:**
+
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+**Terminal 2 — Frontend:**
+
+```bash
+npm run dev
 ```
 
 Acesse `http://localhost:5173`. Scripts: `npm run dev`, `npm run build` (tsc + build) e `npm run preview`.
 
-## Deploy
+---
 
-O frontend e a API possuem Dockerfiles independentes e configuração segura para
-produção. Consulte o passo a passo e o checklist em [`docs/DEPLOY.md`](docs/DEPLOY.md).
+## 🧪 Testes Automatizados
+
+O backend possui testes automatizados com **JUnit 5 e AssertJ**, executados pelo Maven e integrados ao pipeline de CI/CD do GitHub Actions.
+
+### Principais suítes
+
+| Suíte | Escopo |
+| :--- | :--- |
+| `AuthServiceTest` | Cadastro, login, e-mail duplicado, credenciais inválidas e renovação de tokens. |
+| `ProfileServiceTest` | Validação de tração, cadastro e atualização de perfis, campos obrigatórios e proteção de contas de demonstração. |
+| `FeedServiceTest` | Publicações, regras de acesso, curtidas, comentários, exclusão e paginação. |
+| `MatchCalculatorTest` | Compatibilidade por segmentos, faixa de investimento, tração e localização. |
+
+### Executar os testes
+
+A partir da raiz do projeto:
+
+```bash
+cd backend
+mvn -B test
+```
+
+Para executar somente uma suíte:
+
+```bash
+mvn -B -Dtest=AuthServiceTest test
+mvn -B -Dtest=ProfileServiceTest test
+```
+
+Para validar o build completo, incluindo os testes:
+
+```bash
+mvn -B verify
+```
+
+Os relatórios do Maven Surefire ficam em `backend/target/surefire-reports/`, após a execução dos testes.
+
+---
+
+## 🚀 CI/CD e Deploy
+
+O projeto utiliza **GitHub Actions** para automatizar as verificações de integração, incluindo build do frontend, testes e empacotamento do backend, validação dos containers Docker e verificações de prontidão para deploy.
+
+A badge de CI/CD no início deste documento representa o status do workflow na branch `main`. Consulte as execuções e os logs em [GitHub Actions](https://github.com/kiellzz/altura/actions).
+
+O frontend e a API possuem Dockerfiles independentes e configuração para produção. Consulte o passo a passo e o checklist em [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ---
 
