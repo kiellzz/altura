@@ -1,26 +1,46 @@
-import { ArrowLeft, CalendarDays, Check, CircleDollarSign, Edit3, LoaderCircle, Rocket, Target, TrendingUp, X } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ArrowLeft, CalendarDays, Check, CircleDollarSign, CircleStop, Edit3, LoaderCircle, LockKeyhole, RotateCcw, Rocket, Target, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
+import funding from '../assets/quick-actions/funding.svg?no-inline'
+import equity from '../assets/rounds-management/equity.svg?no-inline'
+import proposals from '../assets/rounds-management/proposals.svg?no-inline'
+import calendar from '../assets/rounds-management/calendar.svg?no-inline'
 import { useAuth } from '../auth/useAuth'
 import { traduzirErroApi } from '../lib/apiErrors'
 import { atualizarRodada, atualizarStatusRodada, carregarMinhasRodadas, type ManagedRoundData, type RoundInput, type RoundStatus } from '../lib/roundApi'
 import { subscribeRealtime } from '../lib/realtime'
 import { Brand } from './Brand'
+import { DashboardArtwork } from './DashboardArtwork'
 import { DashboardNavMenu } from './DashboardNavMenu'
+import { InfoTooltip } from './InfoTooltip'
 import { ThemeToggle } from './ThemeToggle'
 import { useToast } from './ToastProvider'
+import './RoundsManagementPage.css'
 
 interface Props { onBack: () => void }
-const emptyForm: RoundInput = { valorAlvo: 500000, percentualEquityOferecido: 5, dataFim: null }
+type RoundDialogState =
+  | { kind: 'edit'; id: number; form: RoundInput }
+  | { kind: 'status'; id: number; status: 'aberta' | 'encerrada' }
+
+const statusLabel: Record<RoundStatus, string> = {
+  aberta: 'Aberta',
+  encerrada: 'Encerrada',
+  cancelada: 'Cancelada',
+}
+
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 2 })
+const percentage = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 })
+const dates = new Intl.DateTimeFormat('pt-BR')
+const formatDate = (value: string) => dates.format(new Date(`${value}T00:00:00`))
 
 export function RoundsManagementPage({ onBack }: Props) {
   const { usuario } = useAuth()
   const [rounds, setRounds] = useState<ManagedRoundData[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [dialog, setDialog] = useState<RoundDialogState | null>(null)
+  const [dialogError, setDialogError] = useState('')
   const { showError } = useToast()
-  const [editing, setEditing] = useState<number | null>(null)
-  const [form, setForm] = useState<RoundInput>(emptyForm)
 
   const load = async () => {
     try { setRounds(await carregarMinhasRodadas()) }
@@ -35,95 +55,305 @@ export function RoundsManagementPage({ onBack }: Props) {
 
   if (usuario?.tipo !== 'startup') return <main id="conteudo" className="dashboard-shell"><div className="dashboard-content"><div className="access-denied"><Rocket size={46} /><h3>Área exclusiva para startups</h3><button className="button button-outline" onClick={onBack}>Voltar</button></div></div></main>
 
-  const openEdit = (round: ManagedRoundData) => {
-    setEditing(round.id)
-    setForm({ valorAlvo: round.valorAlvo, percentualEquityOferecido: round.percentualEquityOferecido, dataFim: round.dataFim })
+  const openDialog = (next: RoundDialogState) => {
+    if (usuario.demo || busy) return
+    setDialogError('')
+    setDialog(next)
   }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!editing) return
+    if (!dialog || busy || usuario.demo) return
     setBusy(true)
+    setDialogError('')
     try {
-      const saved = await atualizarRodada(editing, form)
-      setRounds((current) => current.map((item) => item.id === saved.id ? saved : item))
-      setEditing(null)
-    } catch (cause) { showError(traduzirErroApi(cause)) }
-    finally { setBusy(false) }
-  }
-
-  const changeStatus = async (round: ManagedRoundData, status: RoundStatus) => {
-    const action = status === 'aberta' ? 'Reabrir' : status === 'encerrada' ? 'Encerrar' : 'Cancelar'
-    if (!window.confirm(`${action} esta rodada?`)) return
-    setBusy(true)
-    try {
-      const saved = await atualizarStatusRodada(round.id, status)
+      const saved = dialog.kind === 'edit'
+        ? await atualizarRodada(dialog.id, dialog.form)
+        : await atualizarStatusRodada(dialog.id, dialog.status)
       setRounds((items) => items.map((item) => item.id === saved.id ? saved : item))
-    } catch (cause) { showError(traduzirErroApi(cause)) }
-    finally { setBusy(false) }
+      setDialog(null)
+    } catch (cause) {
+      setDialogError(traduzirErroApi(cause))
+    } finally {
+      setBusy(false)
+    }
   }
 
   const round = rounds[0]
-  return <main id="conteudo" className="dashboard-shell">
-    <header className="dashboard-header"><div className="dashboard-header-content"><div className="dashboard-brand"><DashboardNavMenu /><Brand /><div className="dashboard-user-info"><p className="kicker">Captação</p><h1>Gerenciar rodada</h1></div></div><div className="dashboard-actions"><ThemeToggle /><button className="button button-ghost button-compact" onClick={onBack}><ArrowLeft size={17} />Painel</button></div></div></header>
-    <div className="dashboard-content rounds-management">
-      <section className="rounds-management-hero">
-        <div className="rounds-management-hero-mark" aria-hidden="true"><Rocket size={26} /></div>
-        <div><p className="kicker">Ciclo de captação</p><h2>Sua rodada de captação</h2><p>Atualize os termos definidos no cadastro e acompanhe sua evolução em tempo real.</p></div>
-      </section>
-
-
-      {editing !== null && <RoundEditorModal form={form} busy={busy} onChange={setForm} onClose={() => setEditing(null)} onSubmit={submit} />}
-
-      <section className="rounds-management-summary">
-        <div className="section-header"><div><p className="kicker">Visão da captação</p><h2>Rodada cadastrada</h2></div><p className="section-description">{round ? 'Uma rodada vinculada ao seu perfil' : 'Nenhuma rodada vinculada'}</p></div>
-        {loading ? <div className="activity-placeholder"><LoaderCircle className="feed-spin" size={28} /><p>Carregando rodada...</p></div>
-          : !round ? <div className="activity-placeholder"><Rocket size={38} /><h3>Cadastre sua rodada no perfil</h3><p>A rodada é criada junto com o cadastro da startup e pode ser alterada aqui.</p></div>
-            : <RoundCard round={round} busy={busy} onEdit={() => openEdit(round)} onStatus={(status) => void changeStatus(round, status)} />}
-      </section>
-    </div>
-  </main>
-}
-
-function RoundCard({ round, busy, onEdit, onStatus }: { round: ManagedRoundData; busy: boolean; onEdit: () => void; onStatus: (status: RoundStatus) => void }) {
-  const progress = round.valorAlvo > 0 ? Math.min(100, Math.round(round.valorCaptado / round.valorAlvo * 100)) : 0
-  const remaining = Math.max(0, round.valorAlvo - round.valorCaptado)
-  return <article className="managed-round-card">
-    <header className="managed-round-card-top"><div className="managed-round-status-block"><span className={`managed-round-status is-${round.status}`}><i aria-hidden="true" />{statusLabel(round.status)}</span><p>{statusDescription(round.status)} · iniciada em {formatDate(round.dataInicio)}</p></div><div className="managed-round-deadline"><CalendarDays size={16} /><span>{round.dataFim ? `Encerra em ${formatDate(round.dataFim)}` : 'Sem prazo definido'}</span></div></header>
-    <div className="managed-round-highlight"><div><span>Capital captado</span><strong>{money(round.valorCaptado)}</strong><small>de {money(round.valorAlvo)}</small></div><div className="managed-round-percent"><TrendingUp size={18} /><strong>{progress}%</strong><span>concluído</span></div></div>
-    <div className="managed-round-progress"><span style={{ width: `${progress}%` }} /></div>
-    <div className="managed-round-progress-copy"><span>{money(remaining)} restantes para a meta</span><span>{progress}% da meta atingida</span></div>
-    <div className="managed-round-metrics"><div><span>Meta</span><strong>{money(round.valorAlvo)}</strong></div><div><span>Equity oferecido</span><strong>{round.percentualEquityOferecido}%</strong></div><div><span>Propostas</span><strong>{round.propostas}</strong><small>{round.propostasPendentes} pendente{round.propostasPendentes === 1 ? '' : 's'}</small></div></div>
-    <footer className="managed-round-actions">{round.status === 'aberta' && <button className="button button-navy button-compact" disabled={busy} onClick={onEdit}><Edit3 size={16} />Editar rodada</button>}{round.status === 'aberta' ? <button className="button button-outline button-compact" disabled={busy} onClick={() => onStatus('encerrada')}>Encerrar</button> : <button className="button button-outline button-compact" disabled={busy} onClick={() => onStatus('aberta')}>Reabrir rodada</button>}</footer>
-  </article>
-}
-
-function RoundEditorModal({ form, busy, onChange, onClose, onSubmit }: { form: RoundInput; busy: boolean; onChange: (form: RoundInput) => void; onClose: () => void; onSubmit: (event: FormEvent) => void }) {
-  const closeRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    closeRef.current?.focus()
-    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
-
-  return createPortal(<div className="details-modal-backdrop round-editor-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose() }}>
-    <section className="round-editor round-editor-modal" role="dialog" aria-modal="true" aria-labelledby="round-editor-title">
-      <div className="round-editor-heading"><div><p className="kicker">Editar rodada</p><h3 id="round-editor-title">Atualize os termos da captação</h3><p>As alterações serão refletidas na sua oportunidade para investidores.</p></div><button ref={closeRef} type="button" aria-label="Fechar edição da rodada" onClick={onClose} disabled={busy}><X size={19} /></button></div>
-      <form onSubmit={onSubmit}>
-        <div className="round-editor-grid">
-          <label>Meta de captação<span><CircleDollarSign size={17} /><input type="number" min={1000} step={1000} value={form.valorAlvo} onChange={(event) => onChange({ ...form, valorAlvo: Number(event.target.value) })} /></span></label>
-          <label>Equity oferecido (%)<span><Target size={17} /><input type="number" min={0.1} max={49.9} step={0.1} value={form.percentualEquityOferecido} onChange={(event) => onChange({ ...form, percentualEquityOferecido: Number(event.target.value) })} /></span></label>
-          <label>Encerramento previsto <small>(opcional)</small><span><CalendarDays size={17} /><input type="date" min={new Date().toISOString().slice(0, 10)} value={form.dataFim ?? ''} onChange={(event) => onChange({ ...form, dataFim: event.target.value || null })} /></span>{form.dataFim && <button className="round-editor-clear-date" type="button" onClick={() => onChange({ ...form, dataFim: null })}>Remover data</button>}</label>
+  return (
+    <main id="conteudo" className="dashboard-shell">
+      <header className="dashboard-header rounds-management-nav">
+        <div className="dashboard-header-content">
+          <div className="dashboard-brand"><DashboardNavMenu /><Brand /></div>
+          <div className="dashboard-actions">
+            <ThemeToggle />
+            <button className="button button-ghost button-compact" type="button" onClick={onBack}>
+              <ArrowLeft size={17} aria-hidden="true" />Painel
+            </button>
+          </div>
         </div>
-        <div className="round-editor-actions"><button className="button button-ghost" type="button" onClick={onClose} disabled={busy}>Cancelar</button><button className="button button-navy" disabled={busy}>{busy ? <LoaderCircle className="feed-spin" size={17} /> : <Check size={17} />}Salvar alterações</button></div>
-      </form>
-    </section>
-  </div>, document.body)
+      </header>
+
+      <div className="dashboard-content rounds-management">
+        <header className="rounds-management-hero">
+          <DashboardArtwork src={funding} size={68} className="rounds-management-hero-art" />
+          <div className="rounds-management-intro">
+            <h1>Gerenciar rodada</h1>
+            <p>Acompanhe o progresso da captação e gerencie os termos da sua rodada.</p>
+            {usuario.demo && <span className="rounds-management-demo"><LockKeyhole size={13} aria-hidden="true" />Demonstração · Somente leitura</span>}
+          </div>
+          {!loading && round && (
+            <span className={`managed-round-status is-${round.status}`} role="status">
+              <span aria-hidden="true" />{statusLabel[round.status]}
+            </span>
+          )}
+        </header>
+
+        {loading ? (
+          <div className="activity-placeholder" role="status"><LoaderCircle className="rounds-spinner" size={26} aria-hidden="true" /><p>Carregando rodada...</p></div>
+        ) : !round ? (
+          <div className="activity-placeholder">
+            <DashboardArtwork src={funding} size={48} className="rounds-management-hero-art" />
+            <h2>Nenhuma rodada cadastrada</h2>
+            <p>Cadastre sua rodada no perfil da startup para acompanhá-la aqui.</p>
+          </div>
+        ) : (
+          <RoundCard
+            round={round}
+            busy={busy}
+            readOnly={usuario.demo}
+            onEdit={() => openDialog({
+              kind: 'edit',
+              id: round.id,
+              form: { valorAlvo: round.valorAlvo, percentualEquityOferecido: round.percentualEquityOferecido, dataFim: round.dataFim },
+            })}
+            onStatus={(status) => openDialog({ kind: 'status', id: round.id, status })}
+          />
+        )}
+      </div>
+
+      {dialog && !usuario.demo && (
+        <RoundDialog
+          dialog={dialog}
+          busy={busy}
+          error={dialogError}
+          onChange={(form) => { if (dialog.kind === 'edit') setDialog({ ...dialog, form }) }}
+          onClose={() => setDialog(null)}
+          onSubmit={submit}
+        />
+      )}
+    </main>
+  )
 }
 
-const money = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(value)
-const formatDate = (value: string) => new Intl.DateTimeFormat('pt-BR').format(new Date(`${value}T00:00:00`))
-const statusLabel = (status: RoundStatus) => status === 'aberta' ? 'Aberta' : status === 'encerrada' ? 'Encerrada' : 'Cancelada'
-const statusDescription = (status: RoundStatus) => status === 'aberta' ? 'Recebendo propostas' : status === 'encerrada' ? 'Captação encerrada' : 'Rodada cancelada'
+function RoundCard({ round, busy, readOnly, onEdit, onStatus }: {
+  round: ManagedRoundData
+  busy: boolean
+  readOnly: boolean
+  onEdit: () => void
+  onStatus: (status: 'aberta' | 'encerrada') => void
+}) {
+  const ratio = round.valorAlvo > 0 ? round.valorCaptado / round.valorAlvo : 0
+  const progress = Math.max(0, Math.min(100, ratio * 100))
+  const remaining = Math.max(0, round.valorAlvo - round.valorCaptado)
+  const attained = round.valorAlvo > 0 && remaining === 0
+  const exceeded = attained && round.valorCaptado > round.valorAlvo
+  const formattedProgress = percentage.format(Math.max(0, ratio))
+  const visibleProgress = !attained && formattedProgress === '100%' ? '< 100%' : formattedProgress
+  const progressLabel = exceeded ? 'Meta superada' : attained ? 'Meta atingida' : 'da meta atingida'
+  const open = round.status === 'aberta'
+
+  return (
+    <div className="managed-round-grid">
+      <section className="managed-round-capital" aria-labelledby="managed-round-capital-title">
+        <div className="managed-round-totals">
+          <div>
+            <div className="managed-round-label">
+              <h2 id="managed-round-capital-title">Capital captado</h2>
+              <InfoTooltip label="Capital captado" text="Total confirmado na rodada. Propostas pendentes não compõem esse valor." />
+            </div>
+            <strong className="managed-round-amount">{currency.format(round.valorCaptado)}</strong>
+          </div>
+          <div className="managed-round-percent">
+            <strong>{visibleProgress}</strong>
+            <span>{progressLabel}</span>
+          </div>
+        </div>
+
+        <div className="managed-round-progress" role="progressbar" aria-label="Progresso da captação" aria-valuenow={progress} aria-valuetext={`${visibleProgress} da meta de captação`}>
+          <span style={{ width: `${progress}%` }} />
+        </div>
+
+        <dl className="managed-round-targets">
+          <div>
+            <dt className="managed-round-label">
+              Meta da rodada
+              <InfoTooltip label="Meta da rodada" text="Valor total que a startup pretende captar nesta rodada." />
+            </dt>
+            <dd>{currency.format(round.valorAlvo)}</dd>
+          </div>
+          <div>
+            <dt className="managed-round-label">
+              Capital restante
+              <InfoTooltip label="Capital restante" text="Quanto falta captar para alcançar a meta. Fica em zero quando a meta é atingida." />
+            </dt>
+            <dd>{currency.format(remaining)}</dd>
+          </div>
+        </dl>
+
+        <div className="managed-round-actions" role="group" aria-label="Ações da rodada">
+          {open && (
+            <button className="button button-navy" type="button" disabled={busy || readOnly} onClick={onEdit}>
+              <Edit3 size={16} aria-hidden="true" />Editar rodada
+            </button>
+          )}
+          <button
+            className={`button ${open ? 'button-danger-ghost' : 'button-navy'}`}
+            type="button"
+            disabled={busy || readOnly}
+            onClick={() => onStatus(open ? 'encerrada' : 'aberta')}
+          >
+            {open ? <CircleStop size={16} aria-hidden="true" /> : <RotateCcw size={16} aria-hidden="true" />}
+            {open ? 'Encerrar rodada' : 'Reabrir rodada'}
+          </button>
+        </div>
+      </section>
+
+      <div className="managed-round-details">
+        <section className="managed-round-detail">
+          <DashboardArtwork src={equity} size={48} className="managed-round-art" />
+          <div>
+            <div className="managed-round-label">
+              <h2>Equity oferecido</h2>
+              <InfoTooltip label="Equity oferecido" text="Percentual de participação na startup disponibilizado aos investidores nesta rodada." />
+            </div>
+            <strong>{percentage.format(round.percentualEquityOferecido / 100)}</strong>
+          </div>
+        </section>
+
+        <section className="managed-round-detail">
+          <DashboardArtwork src={proposals} size={48} className="managed-round-art" />
+          <div>
+            <h2>Propostas recebidas</h2>
+            <div className="managed-round-proposals">
+              <strong>{round.propostas}</strong>
+              <span className={round.propostasPendentes > 0 ? 'has-pending' : undefined}>
+                {round.propostasPendentes} {round.propostasPendentes === 1 ? 'pendente' : 'pendentes'}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section className="managed-round-detail">
+          <DashboardArtwork src={calendar} size={48} className="managed-round-art" />
+          <div>
+            <h2>Período da rodada</h2>
+            <dl className="managed-round-dates">
+              <div><dt>Abertura</dt><dd><time dateTime={round.dataInicio}>{formatDate(round.dataInicio)}</time></dd></div>
+              <div>
+                <dt>Encerramento previsto</dt>
+                <dd>{round.dataFim ? <time dateTime={round.dataFim}>{formatDate(round.dataFim)}</time> : 'Sem data definida'}</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function RoundDialog({ dialog, busy, error, onChange, onClose, onSubmit }: {
+  dialog: RoundDialogState
+  busy: boolean
+  error: string
+  onChange: (form: RoundInput) => void
+  onClose: () => void
+  onSubmit: (event: FormEvent) => void
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const initialFocus = useRef<HTMLButtonElement>(null)
+
+  useLayoutEffect(() => {
+    const node = dialogRef.current
+    node?.showModal()
+    initialFocus.current?.focus({ preventScroll: true })
+    return () => node?.close()
+  }, [])
+
+  const editing = dialog.kind === 'edit'
+  const closing = dialog.kind === 'status' && dialog.status === 'encerrada'
+  const title = editing ? 'Editar rodada' : closing ? 'Encerrar rodada?' : 'Reabrir rodada?'
+  const description = editing
+    ? 'Os termos atualizados serão exibidos aos investidores na sua oportunidade.'
+    : closing ? 'A rodada ficará encerrada e deixará de receber novas propostas.' : 'A rodada voltará a ficar aberta para receber propostas.'
+  const submitLabel = editing ? 'Salvar alterações' : closing ? 'Encerrar rodada' : 'Reabrir rodada'
+  const busyLabel = editing ? 'Salvando…' : closing ? 'Encerrando…' : 'Reabrindo…'
+  const ActionIcon = editing ? Check : closing ? CircleStop : RotateCcw
+
+  return createPortal(
+    <dialog
+      className="rounds-dialog"
+      ref={dialogRef}
+      aria-labelledby="rounds-dialog-title"
+      aria-describedby="rounds-dialog-description"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return
+        event.preventDefault()
+        if (!busy) onClose()
+      }}
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!busy) onClose()
+      }}
+      onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose() }}
+    >
+      <div className="rounds-dialog-content">
+        <header className="rounds-dialog-header">
+          {editing ? <DashboardArtwork src={funding} size={50} className="rounds-dialog-art" /> : (
+            <span className={`rounds-dialog-icon${closing ? ' is-danger' : ''}`}><ActionIcon size={22} aria-hidden="true" /></span>
+          )}
+          <button className="rounds-dialog-close" type="button" aria-label="Fechar diálogo" onClick={onClose} disabled={busy}>
+            <X size={20} aria-hidden="true" />
+          </button>
+          <h2 id="rounds-dialog-title">{title}</h2>
+          <p id="rounds-dialog-description">{description}</p>
+        </header>
+        <form onSubmit={onSubmit} aria-busy={busy}>
+          {editing && <RoundEditorFields form={dialog.form} busy={busy} onChange={onChange} />}
+          {error && <p className="rounds-dialog-error" role="alert">{error}</p>}
+          <div className="rounds-dialog-actions">
+            <button ref={initialFocus} className="button button-ghost" type="button" onClick={onClose} disabled={busy}>Cancelar</button>
+            <button className={`button ${closing ? 'rounds-button-destructive' : 'button-navy'}`} type="submit" disabled={busy}>
+              {busy ? <LoaderCircle className="rounds-spinner" size={17} aria-hidden="true" /> : <ActionIcon size={17} aria-hidden="true" />}
+              {busy ? busyLabel : submitLabel}
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>,
+    document.body,
+  )
+}
+
+function RoundEditorFields({ form, busy, onChange }: { form: RoundInput; busy: boolean; onChange: (form: RoundInput) => void }) {
+  return (
+    <fieldset className="rounds-dialog-fields" disabled={busy}>
+      <label htmlFor="rounds-target">Meta de captação (R$)</label>
+      <div className="rounds-dialog-field">
+        <CircleDollarSign size={17} aria-hidden="true" />
+        <input id="rounds-target" type="number" min={1000} step={1000} value={form.valorAlvo} onChange={(event) => onChange({ ...form, valorAlvo: Number(event.target.value) })} />
+      </div>
+      <label htmlFor="rounds-equity">Equity oferecido (%)</label>
+      <div className="rounds-dialog-field">
+        <Target size={17} aria-hidden="true" />
+        <input id="rounds-equity" type="number" min={0.1} max={49.9} step={0.1} value={form.percentualEquityOferecido} onChange={(event) => onChange({ ...form, percentualEquityOferecido: Number(event.target.value) })} />
+      </div>
+      <label htmlFor="rounds-end-date">Encerramento previsto <small>(opcional)</small></label>
+      <div className="rounds-dialog-field">
+        <CalendarDays size={17} aria-hidden="true" />
+        <input id="rounds-end-date" type="date" min={new Date().toISOString().slice(0, 10)} value={form.dataFim ?? ''} onChange={(event) => onChange({ ...form, dataFim: event.target.value || null })} />
+      </div>
+      {form.dataFim && <button className="rounds-dialog-clear-date" type="button" onClick={() => onChange({ ...form, dataFim: null })}>Remover data</button>}
+    </fieldset>
+  )
+}

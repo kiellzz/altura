@@ -8,7 +8,7 @@ export function FinalCta() {
       <img className="final-cta-watermark" src={logo} alt="" aria-hidden="true" />
       <Reveal className="container final-inner">
         <div>
-          <p>Seu próximo match pode começar aqui.</p>
+          <p>Apresente sua startup ou explore rodadas abertas.</p>
           <h2 id="final-title">Pronto para dar o próximo passo?</h2>
         </div>
         <div className="final-actions">

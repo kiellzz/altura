@@ -177,7 +177,7 @@ values (
     where u.email = 'startup.teste@altura.com'
   ),
   1500000.00,
-  350000.00,
+  0.00,
   12.50,
   'aberta',
   current_date

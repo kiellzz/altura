@@ -411,11 +411,15 @@ create table if not exists public.mensagem (
   id bigint generated always as identity primary key,
   match_id bigint not null references public.match(id) on delete cascade,
   remetente_usuario_id uuid not null references public.usuario(id) on delete cascade,
-  conteudo varchar(1000) not null,
+  conteudo varchar(1000),
+  imagem_chave varchar(500),
   lida_em timestamptz,
   created_at timestamptz not null default now(),
   constraint mensagem_conteudo_tamanho check (
-    char_length(btrim(conteudo)) between 1 and 1000
+    conteudo is null or char_length(btrim(conteudo)) between 1 and 1000
+  ),
+  constraint mensagem_conteudo_ou_imagem check (
+    conteudo is not null or imagem_chave is not null
   ),
   constraint mensagem_leitura_valida check (lida_em is null or lida_em >= created_at)
 );
@@ -544,5 +548,7 @@ comment on column public.postagem.youtube_video_id is
   'ID validado de 11 caracteres do YouTube; o video permanece hospedado no YouTube.';
 comment on table public.mensagem is
   'Mensagens trocadas depois que a startup aceita o match.';
+comment on column public.mensagem.imagem_chave is
+  'Chave da imagem privada e comprimida enviada na conversa.';
 
 commit;

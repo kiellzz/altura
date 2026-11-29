@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="glass" x2=".81" y2=".9">
+      <stop stop-color="#ecd5ff" stop-opacity=".93"/>
+      <stop offset=".44" stop-color="#ad87ed" stop-opacity=".77"/>
+      <stop offset=".8" stop-color="#6e50b4" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#805cc1" stop-opacity=".9"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".88" y2="1">
+      <stop stop-color="#fff1ff"/>
+      <stop offset=".62" stop-color="#c7a2ff" stop-opacity=".57"/>
+      <stop offset="1" stop-color="#e4caff"/>
+    </linearGradient>
+    <radialGradient id="inside" cx=".49" cy=".3" r=".65">
+      <stop stop-color="#bb94ed"/>
+      <stop offset="1" stop-color="#462d77"/>
+    </radialGradient>
+    <linearGradient id="spark" x2="1" y2="1">
+      <stop stop-color="#f4e3ff"/>
+      <stop offset="1" stop-color="#a484ec" stop-opacity=".73"/>
+    </linearGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="2.8"/></filter>
+  </defs>
+  <ellipse cx="48" cy="81" rx="29" ry="4" fill="#35216c" opacity=".62" filter="url(#shadow)"/>
+  <g transform="rotate(-14 48 48)">
+    <circle cx="48" cy="20" r="5.5" fill="#654997" stroke="url(#rim)" stroke-width="1.2"/>
+    <path d="M48 22c13 0 22 9 22 23v9c0 6 3 9 7 13H19c4-4 7-7 7-13v-9c0-14 9-23 22-23Z" fill="url(#glass)" stroke="url(#rim)" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M31 48v-3c0-9 5-16 13-17" stroke="#f8e7ff" stroke-opacity=".73" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M61 35c3 5 4 11 4 20" stroke="#e9cfff" stroke-opacity=".39" stroke-width="1.2" stroke-linecap="round"/>
+    <ellipse cx="48" cy="67" rx="29" ry="8.5" fill="url(#inside)" stroke="url(#rim)" stroke-width="1.4"/>
+    <path d="M22 68c6 4 15 5 28 5 10 0 18-2 23-5" stroke="#ddbcfc" stroke-opacity=".39" stroke-linecap="round"/>
+    <path d="M42 68c0-3 2.5-5 6-5s6 2 6 5v4c0 4-2.5 6-6 6s-6-2-6-6Z" fill="url(#spark)" stroke="#e4c8fc" stroke-width=".9"/>
+  </g>
+  <path d="M15 36c0-5 2-9 5-12m-1 13c0-3 1-5 3-7m58 13c2 3 3 6 2 10" stroke="url(#spark)" stroke-opacity=".69" stroke-width="1.3" stroke-linecap="round"/>
+  <circle cx="22" cy="53" r="1.6" fill="#cfadf7" opacity=".65"/>
+</svg>

@@ -1,5 +1,5 @@
-import { Trash2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Trash2, TriangleAlert, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../auth/useAuth'
 import { excluirPerfilInvestidor, excluirPerfilStartup } from '../lib/perfilApi'
@@ -10,6 +10,9 @@ import { useErrorToast } from './ToastProvider'
 interface ExcluirPerfilButtonProps {
   /** Chamado após a exclusão do perfil com sucesso (leva o usuário ao /onboarding). */
   onExcluido: () => void
+  className?: string
+  onDialogOpen?: () => void
+  onDialogClose?: () => void
 }
 
 /**
@@ -17,7 +20,7 @@ interface ExcluirPerfilButtonProps {
  * abre um diálogo de confirmação em duas etapas (explicação + checkbox),
  * exclui a linha em "startup"/"investidor" e recarrega o perfil do useAuth.
  */
-export function ExcluirPerfilButton({ onExcluido }: ExcluirPerfilButtonProps) {
+export function ExcluirPerfilButton({ onExcluido, className, onDialogOpen, onDialogClose }: ExcluirPerfilButtonProps) {
   const { usuario, user, refresh } = useAuth()
   const [aberto, setAberto] = useState(false)
   const [confirmado, setConfirmado] = useState(false)
@@ -25,12 +28,13 @@ export function ExcluirPerfilButton({ onExcluido }: ExcluirPerfilButtonProps) {
   const [erro, setErro] = useState('')
   useErrorToast(erro)
 
-  const fechar = () => {
+  const fechar = useCallback(() => {
     if (excluindo) return
     setAberto(false)
     setConfirmado(false)
     setErro('')
-  }
+    onDialogClose?.()
+  }, [excluindo, onDialogClose])
 
   useEffect(() => {
     if (!aberto || excluindo) return
@@ -39,9 +43,10 @@ export function ExcluirPerfilButton({ onExcluido }: ExcluirPerfilButtonProps) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+  }, [aberto, excluindo, fechar])
 
   const abrir = () => {
+    onDialogOpen?.()
     setConfirmado(false)
     setErro('')
     setAberto(true)
@@ -78,7 +83,7 @@ export function ExcluirPerfilButton({ onExcluido }: ExcluirPerfilButtonProps) {
 
   return (
     <>
-      <button className="button button-ghost button-danger-ghost button-compact" type="button" onClick={abrir}>
+      <button className={className ?? 'button button-ghost button-danger-ghost button-compact'} type="button" onClick={abrir}>
         <Trash2 size={17} aria-hidden="true" />
         <span>Excluir perfil</span>
       </button>
@@ -93,20 +98,24 @@ export function ExcluirPerfilButton({ onExcluido }: ExcluirPerfilButtonProps) {
             }}
           >
             <section
-              className="confirm-modal"
+              className="details-modal confirm-modal"
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="confirmar-exclusao-title"
               aria-describedby="confirmar-exclusao-descricao"
             >
-              <button className="details-modal-close" type="button" onClick={fechar} disabled={excluindo} aria-label="Fechar diálogo">
+              <button className="details-modal-close" type="button" onClick={fechar} disabled={excluindo} aria-label="Fechar diálogo" autoFocus>
                 <X size={20} aria-hidden="true" />
               </button>
-              <p className="kicker">Zona de risco</p>
+              <div className="confirm-modal-heading">
+                <span className="confirm-modal-icon"><Trash2 size={19} aria-hidden="true" /></span>
+                <p className="confirm-modal-risk">Zona de risco</p>
+              </div>
               <h2 id="confirmar-exclusao-title">Excluir perfil {isStartup ? 'da startup' : 'de investidor'}?</h2>
-              <p id="confirmar-exclusao-descricao">{oQueSeraPerdido}</p>
+              <p className="confirm-modal-description" id="confirmar-exclusao-descricao">{oQueSeraPerdido}</p>
               <p className="confirm-modal-loss">
-                Esta ação não pode ser desfeita. Sua conta de acesso é mantida e você poderá criar um novo perfil.
+                <TriangleAlert size={17} aria-hidden="true" />
+                <span><strong>Esta ação não pode ser desfeita.</strong> Sua conta de acesso é mantida e você poderá criar um novo perfil.</span>
               </p>
               <label className="confirm-modal-check">
                 <input
@@ -118,11 +127,11 @@ export function ExcluirPerfilButton({ onExcluido }: ExcluirPerfilButtonProps) {
                 <span>Entendo que essa ação não pode ser desfeita.</span>
               </label>
               <div className="confirm-modal-actions">
-                <button className="button button-outline button-compact" type="button" onClick={fechar} disabled={excluindo}>
+                <button className="button button-compact confirm-modal-cancel" type="button" onClick={fechar} disabled={excluindo}>
                   Cancelar
                 </button>
                 <button
-                  className="button button-danger button-compact"
+                  className="button button-compact confirm-modal-delete"
                   type="button"
                   onClick={() => void confirmar()}
                   disabled={!confirmado || excluindo}

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="plate" x1="18" y1="12" x2="77" y2="82" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8B83E9"/>
+      <stop offset=".56" stop-color="#514DA1"/>
+      <stop offset="1" stop-color="#343060"/>
+    </linearGradient>
+    <linearGradient id="knob" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#F4EFFF"/>
+      <stop offset="1" stop-color="#9F93F4"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="17" width="72" height="68" rx="18" fill="#24214F"/>
+  <rect x="11" y="12" width="72" height="68" rx="18" fill="url(#plate)" stroke="#BEB7FF" stroke-width="1.5"/>
+  <path d="M24 30h46M24 46h46M24 62h46" stroke="#2E2B67" stroke-width="5" stroke-linecap="round"/>
+  <path d="M24 30h46M24 46h46M24 62h46" stroke="#D8D1FF" stroke-opacity=".65" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="37" cy="31.5" r="6" fill="#302A73"/>
+  <circle cx="59" cy="47.5" r="6" fill="#302A73"/>
+  <circle cx="44" cy="63.5" r="6" fill="#302A73"/>
+  <circle cx="36" cy="30" r="6" fill="url(#knob)" stroke="#E8E2FF" stroke-width="1.25"/>
+  <circle cx="58" cy="46" r="6" fill="url(#knob)" stroke="#E8E2FF" stroke-width="1.25"/>
+  <circle cx="43" cy="62" r="6" fill="url(#knob)" stroke="#E8E2FF" stroke-width="1.25"/>
+</svg>

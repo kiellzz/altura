@@ -4,6 +4,7 @@ import com.altura.api.dto.ConnectionResponse;
 import com.altura.api.dto.CreateHelloConnectionRequest;
 import com.altura.api.dto.CreateConnectionRequest;
 import com.altura.api.dto.MessageResponse;
+import com.altura.api.service.FeedImageStorage;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -37,9 +38,11 @@ public class JdbcConnectionRepository implements ConnectionRepository {
             """;
 
     private final JdbcTemplate jdbc;
+    private final FeedImageStorage imageStorage;
 
-    public JdbcConnectionRepository(JdbcTemplate jdbc) {
+    public JdbcConnectionRepository(JdbcTemplate jdbc, FeedImageStorage imageStorage) {
         this.jdbc = jdbc;
+        this.imageStorage = imageStorage;
     }
 
     @Override
@@ -162,7 +165,7 @@ public class JdbcConnectionRepository implements ConnectionRepository {
         return jdbc.query("""
                 select msg.id, msg.remetente_usuario_id,
                        coalesce(s.nome, i.nome, u.nome) as remetente_nome,
-                       msg.conteudo, msg.created_at, msg.lida_em
+                       msg.conteudo, msg.imagem_chave, msg.created_at, msg.lida_em
                 from public.mensagem msg
                 join public.usuario u on u.id = msg.remetente_usuario_id
                 left join public.startup s on s.usuario_id = u.id
@@ -173,21 +176,29 @@ public class JdbcConnectionRepository implements ConnectionRepository {
     }
 
     @Override
-    public MessageResponse addMessage(long connectionId, UUID senderId, String content) {
+    public MessageResponse addMessage(long connectionId, UUID senderId, String content, String imageKey) {
         Long id = jdbc.queryForObject("""
-                insert into public.mensagem (match_id, remetente_usuario_id, conteudo)
-                values (?, ?, ?) returning id
-                """, Long.class, connectionId, senderId, content.trim());
+                insert into public.mensagem (match_id, remetente_usuario_id, conteudo, imagem_chave)
+                values (?, ?, ?, ?) returning id
+                """, Long.class, connectionId, senderId, content, imageKey);
         return jdbc.queryForObject("""
                 select msg.id, msg.remetente_usuario_id,
                        coalesce(s.nome, i.nome, u.nome) as remetente_nome,
-                       msg.conteudo, msg.created_at, msg.lida_em
+                       msg.conteudo, msg.imagem_chave, msg.created_at, msg.lida_em
                 from public.mensagem msg
                 join public.usuario u on u.id = msg.remetente_usuario_id
                 left join public.startup s on s.usuario_id = u.id
                 left join public.investidor i on i.usuario_id = u.id
                 where msg.id = ?
                 """, (result, row) -> mapMessage(result), id);
+    }
+
+    @Override
+    public List<String> messageImageKeys(long connectionId) {
+        return jdbc.query("""
+                select imagem_chave from public.mensagem
+                where match_id = ? and imagem_chave is not null
+                """, (result, row) -> result.getString("imagem_chave"), connectionId);
     }
 
     @Override
@@ -249,6 +260,7 @@ public class JdbcConnectionRepository implements ConnectionRepository {
         return new MessageResponse(
                 result.getLong("id"), result.getObject("remetente_usuario_id", UUID.class),
                 result.getString("remetente_nome"), result.getString("conteudo"),
+                imageStorage.signedUrl(result.getString("imagem_chave")),
                 result.getTimestamp("created_at").toInstant(), result.getTimestamp("lida_em") != null);
     }
 }

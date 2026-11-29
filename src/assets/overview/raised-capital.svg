@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="glass" x2=".84" y2="1">
+      <stop stop-color="#e1c7ff" stop-opacity=".95"/>
+      <stop offset=".46" stop-color="#a482e9" stop-opacity=".79"/>
+      <stop offset="1" stop-color="#63469f" stop-opacity=".83"/>
+    </linearGradient>
+    <linearGradient id="side" x2=".8" y2="1">
+      <stop stop-color="#8e6dd1" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#44316f" stop-opacity=".94"/>
+    </linearGradient>
+    <linearGradient id="green" x2=".72" y2="1">
+      <stop stop-color="#d9ffed"/>
+      <stop offset=".44" stop-color="#83d2b5"/>
+      <stop offset="1" stop-color="#437c77"/>
+    </linearGradient>
+    <linearGradient id="coin" x2=".9" y2="1">
+      <stop stop-color="#c7f4e1" stop-opacity=".86"/>
+      <stop offset="1" stop-color="#55a78e" stop-opacity=".77"/>
+    </linearGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="2.6"/></filter>
+  </defs>
+  <ellipse cx="49" cy="81" rx="34" ry="4" fill="#30225b" opacity=".66" filter="url(#shadow)"/>
+  <g stroke="#d0b3fa" stroke-opacity=".64" stroke-linejoin="round">
+    <path d="m62 25 9-6 13 4-9 6Z" fill="url(#green)" stroke="#d5f8ed" stroke-opacity=".83"/>
+    <path d="m75 29 9-6v43l-9 6Z" fill="url(#side)"/>
+    <path d="m62 25 13 4v43l-13-4Z" fill="url(#glass)"/>
+    <path d="m43 42 9-6 13 4-9 6Z" fill="#cdadfb"/>
+    <path d="m56 46 9-6v31l-9 6Z" fill="url(#side)"/>
+    <path d="m43 42 13 4v31l-13-4Z" fill="url(#glass)"/>
+    <path d="m23 57 9-6 13 4-9 6Z" fill="#d7b9f9"/>
+    <path d="m36 61 9-6v19l-9 6Z" fill="url(#side)"/>
+    <path d="m23 57 13 4v19l-13-4Z" fill="url(#glass)"/>
+  </g>
+  <path d="m13 51 16-11 12-1 14-14 10-4m-6-2 7 1-3 7" stroke="url(#green)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 73c0-3 7-6 15-6s14 2 14 5v7c0 4-6 7-14 7s-15-2-15-6Z" fill="#407c72" stroke="#88cdb5" stroke-opacity=".79"/>
+  <path d="M12 75c1 3 7 5 15 5s14-3 14-6" stroke="#afe6d0" stroke-opacity=".64"/>
+  <ellipse cx="26.5" cy="72.5" rx="14.5" ry="5.5" transform="rotate(-3 26.5 72.5)" fill="url(#coin)" stroke="#caf1df"/>
+  <ellipse cx="26.5" cy="72.5" rx="8.8" ry="2.6" transform="rotate(-3 26.5 72.5)" stroke="#e1fff3" stroke-opacity=".72"/>
+  <path d="m74 14 4-4 4 4-4 4Z" fill="#a9ddc8" opacity=".8"/>
+</svg>

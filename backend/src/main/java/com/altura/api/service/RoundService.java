@@ -36,7 +36,7 @@ public class RoundService {
 
     @Transactional
     public ManagedRoundResponse create(UUID userId, CreateRoundRequest request) {
-        requireStartup(userId);
+        requireMutableStartup(userId);
         if (!repository.listOwned(userId).isEmpty()) {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Sua startup já possui uma rodada. Edite a rodada existente no perfil.");
@@ -48,7 +48,7 @@ public class RoundService {
 
     @Transactional
     public ManagedRoundResponse update(UUID userId, long roundId, CreateRoundRequest request) {
-        requireStartup(userId);
+        requireMutableStartup(userId);
         if (!repository.update(userId, roundId, request)) {
             throw new ApiException(HttpStatus.CONFLICT, "A rodada não existe, não está aberta ou a meta é menor que o valor captado.");
         }
@@ -59,7 +59,7 @@ public class RoundService {
 
     @Transactional
     public ManagedRoundResponse updateStatus(UUID userId, long roundId, UpdateRoundStatusRequest request) {
-        requireStartup(userId);
+        requireMutableStartup(userId);
         ManagedRoundResponse current = repository.findOwned(userId, roundId).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, "Rodada não encontrada."));
         if ("cancelada".equals(request.status()) && repository.hasAcceptedProposal(roundId)) {
@@ -85,6 +85,17 @@ public class RoundService {
         var user = requireUser(userId);
         if (!"startup".equals(user.type()) || !profileRepository.profileExists(userId, "startup")) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Recurso exclusivo para startups com perfil completo.");
+        }
+    }
+
+    private void requireMutableStartup(UUID userId) {
+        var user = requireUser(userId);
+        if (!"startup".equals(user.type()) || !profileRepository.profileExists(userId, "startup")) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Recurso exclusivo para startups com perfil completo.");
+        }
+        if (DemoAccounts.isDemo(user)) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "A rodada da conta de demonstração é protegida e não pode ser alterada.");
         }
     }
 

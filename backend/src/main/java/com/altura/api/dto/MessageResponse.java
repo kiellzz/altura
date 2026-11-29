@@ -8,6 +8,7 @@ public record MessageResponse(
         UUID remetenteId,
         String remetenteNome,
         String conteudo,
+        String imagemUrl,
         Instant criadoEm,
         boolean lida
 ) {}

@@ -88,14 +88,20 @@ class AuthServiceTest {
                 .isInstanceOf(ApiException.class);
     }
 
-    // AUTH-05: cadastro com dados inválidos (e-mail em branco)
+    // AUTH-05: cadastro com e-mail ausente ou estruturalmente inválido
     @Test
     void rejectsRegistrationWithInvalidData() {
-        RegisterRequest invalidRequest = new RegisterRequest(
-                "", "Startup123", "startup", "Marina Costa");
+        for (String email : new String[]{null, "", "   ", "sem-arroba", "@altura.local",
+                "startup@", "startup@@altura.local", "start up@altura.local"}) {
+            RegisterRequest invalidRequest = new RegisterRequest(
+                    email, "Startup123", "startup", "Marina Costa");
 
-        assertThatThrownBy(() -> service.register(invalidRequest))
-                .isInstanceOf(ApiException.class);
+            assertThatThrownBy(() -> service.register(invalidRequest))
+                    .isInstanceOfSatisfying(ApiException.class,
+                            exception -> assertThat(exception.status().value()).isEqualTo(400));
+        }
+        assertThat(repository.users).isEmpty();
+        assertThat(repository.tokens).isEmpty();
     }
 
     // AUTH-06: renovação com refresh token expirado

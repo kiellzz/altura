@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="glass" x1="7" y1="12" x2="34" y2="31" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e3ccff" stop-opacity=".86"/>
+      <stop offset=".49" stop-color="#a77cec" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#51368d" stop-opacity=".9"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="6" y1="12" x2="34" y2="31" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f5e2ff"/>
+      <stop offset="1" stop-color="#bc92ff" stop-opacity=".55"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="20" cy="33.5" rx="15.2" ry="2.2" fill="#563585" opacity=".31"/>
+  <path d="m8 13 24-4 3 2.5v15.7a2.8 2.8 0 0 1-2.4 2.7l-23.5 4L6 31.4Z" fill="#624594" stroke="#a383dc" stroke-opacity=".75"/>
+  <path d="M7.9 12.3 31 8.4a2 2 0 0 1 2.3 2v15.7a2.7 2.7 0 0 1-2.2 2.7l-23 3.9a2 2 0 0 1-2.4-2V15a2.7 2.7 0 0 1 2.2-2.7Z" fill="url(#glass)" stroke="url(#edge)" stroke-width="1.05"/>
+  <path d="m9.6 16.6 8.8-1.5v10.5l-8.8 1.5Z" fill="#6a49a3" fill-opacity=".56" stroke="#e4ccff" stroke-opacity=".64" stroke-linejoin="round"/>
+  <ellipse cx="14" cy="19.6" rx="1.65" ry="1.85" fill="#f0dcff"/>
+  <path d="M11.3 24.6c.2-1.7 1.2-2.7 2.7-3s2.5.4 2.8 2.1Z" fill="#efd7ff"/>
+  <path d="m21.7 17 7.9-1.3m-7.9 5.1 6.5-1.1m-6.5 4.9 4.8-.8" stroke="#f4dcff" stroke-opacity=".87" stroke-width="1.15" stroke-linecap="round"/>
+  <circle cx="34.1" cy="6.8" r="1.1" fill="#dbbcff"/>
+</svg>

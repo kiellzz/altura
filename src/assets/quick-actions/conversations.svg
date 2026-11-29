@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="front" x2=".72" y2="1">
+      <stop stop-color="#e7ccff" stop-opacity=".89"/>
+      <stop offset=".46" stop-color="#9b77e9" stop-opacity=".83"/>
+      <stop offset="1" stop-color="#583a9f" stop-opacity=".8"/>
+    </linearGradient>
+    <linearGradient id="back" x2=".7" y2="1">
+      <stop stop-color="#bd9df9" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#493582" stop-opacity=".83"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".7" y2="1">
+      <stop stop-color="#fbecff"/>
+      <stop offset="1" stop-color="#b197f4" stop-opacity=".48"/>
+    </linearGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="2.8"/></filter>
+    <path id="rear" d="m49 18 24-4c7-1 12 3 12 10v16c0 7-4 11-10 12l-2 1v9l-11-7-13 2c-6 1-10-3-10-9V30c0-6 4-11 10-12Z"/>
+    <path id="lead" d="m19 36 31-5c7-1 12 3 12 10v18c0 7-4 12-11 13l-20 3-12 9v-8c-5 0-9-4-9-10V49c0-7 3-12 9-13Z"/>
+  </defs>
+  <ellipse cx="48" cy="82" rx="27" ry="4" fill="#352171" opacity=".58" filter="url(#shadow)"/>
+  <use href="#rear" transform="translate(2 3)" fill="#513b88" opacity=".77"/>
+  <use href="#rear" fill="url(#back)" stroke="url(#rim)" stroke-width="1.2"/>
+  <path d="m54 31 15-3m-12 9 17-3" stroke="#ebd8ff" stroke-opacity=".6" stroke-linecap="round" stroke-width="1.6"/>
+  <use href="#lead" transform="translate(3 2)" fill="#4e338f" opacity=".87"/>
+  <use href="#lead" fill="url(#front)" stroke="url(#rim)" stroke-width="1.35"/>
+  <path d="m14 45 2-4 4-2 29-5" stroke="#fbebff" stroke-opacity=".65" stroke-linecap="round"/>
+  <path d="m23 58 12-2 13-2" stroke="#f4e5ff" stroke-opacity=".54" stroke-width="1.2"/>
+  <g fill="#f6e7ff"><circle cx="23" cy="58" r="2.4"/><circle cx="35" cy="56" r="2.4"/><circle cx="48" cy="54" r="2.4"/></g>
+</svg>
