@@ -59,7 +59,7 @@ jobs:
           cache: maven
 
       - name: Executar testes e empacotar aplicação
-        run: mvn --batch-mode verify -Dmaven.test.failure.ignore=true
+        run: mvn --batch-mode verify
 
       - name: Publicar relatórios de teste (Surefire)
         if: always()

@@ -137,6 +137,7 @@ class FeedServiceTest {
 
     private static final class NoopFeedImageStorage implements FeedImageStorage {
         @Override public String store(UUID ownerId, MultipartFile file) { return null; }
+        @Override public String storeConversationImage(UUID ownerId, MultipartFile file) { return null; }
         @Override public String signedUrl(String key) { return null; }
         @Override public void deleteQuietly(String key) {}
     }
