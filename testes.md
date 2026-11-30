@@ -2,6 +2,10 @@
 
 Este documento consolida os resultados e diagnósticos dos testes automatizados executados na suíte do backend da plataforma **Altura**.
 
+## Primeira rodada
+
+O registro original abrange autenticação, perfis, feed de tração e cálculo de compatibilidade. O [resultado da segunda rodada](#segunda-rodada) está ao final do documento.
+
 ---
 
 ## TESTES DE AUTENTICAÇÃO
@@ -112,3 +116,42 @@ Adicionado o método `addComment` em `FeedService.java` delegando para `comment(
 - **Sobreposição parcial de segmentos (MATCH-05):** Atribui pontuação proporcional quando há interseção parcial de setores de atuação.
 - **Localização em estados diferentes (MATCH-06):** Zera os pontos de localização quando startup e investidor são de estados distintos.
 - **Ausência de dados de tração (MATCH-07):** Zera os pontos de tração quando a startup não apresenta métricas informadas.
+
+---
+
+## Segunda rodada
+
+Em **30/11/2026**, as seis suítes do backend passaram. O Maven encerrou com `BUILD SUCCESS` e empacotou o JAR da API. Foram **41 testes aprovados**, com zero falhas, erros ou testes ignorados.
+
+- **Revisão testada** — `b905fe0` na branch `main`.
+- **Ambiente** — Windows 11, Java 17.0.20.1, Maven 3.9.11 e JUnit 5.
+- **Tempo total** — 43,509 s, incluindo testes e empacotamento.
+
+| Suíte | Aprovados | Tempo | Cobertura |
+| --- | ---: | ---: | --- |
+| `AuthServiceTest` | 6 | 1,768 s | Cadastro, login, validação de e-mail e renovação de sessão. |
+| `ProfileServiceTest` | 7 | 0,093 s | Tração, cadastro e edição de perfis, validação de campos e proteção de contas de demonstração. |
+| `FeedServiceTest` | 8 | 0,055 s | Regras de publicação, paginação, curtidas, comentários e exclusão. |
+| `MatchCalculatorTest` | 7 | 0,124 s | Compatibilidade por segmentos, faixa de investimento, tração e localização. |
+| `FinancialCalculatorTest` | 7 | 0,084 s | Consumo e autonomia de caixa, projeções, qualidade dos dados e indicadores financeiros. |
+| `IntelligenceServiceTest` | 6 | 2,962 s | Radar competitivo, validação de sugestões e compatibilidade com relatórios anteriores. |
+| **Total** | **41** | | |
+
+### Revalidação das falhas da primeira rodada
+
+- `rejectsRegistrationWithInvalidData` confirmou que e-mails vazios ou inválidos são rejeitados com HTTP 400 na camada de serviço.
+- `savesValidInvestorProfile` confirmou que o serviço encaminha os dados válidos do investidor ao repositório.
+- `rejectsStartupWithInvalidRequiredFields` confirmou que nomes inválidos são rejeitados com HTTP 400 antes da persistência.
+
+O feed e o cálculo de compatibilidade continuaram aprovados. A segunda rodada também registrou os resultados do cálculo financeiro e do serviço da Altura Intelligence, com o Gemini simulado nos testes.
+
+### Execução e evidências
+
+Na pasta `backend`, a verificação foi executada offline com o Maven 3.9.11, o cache local e o agente Byte Buddy carregado na JVM de testes.
+
+```powershell
+$maven = 'C:\Program Files\Apache\Maven\apache-maven-3.9.11\bin\mvn.cmd'
+& $maven -B -o verify '-Dmaven.repo.local=.m2repo' '-DargLine=-javaagent:.m2repo/net/bytebuddy/byte-buddy-agent/1.14.19/byte-buddy-agent-1.14.19.jar'
+```
+
+O Maven Surefire gravou os relatórios em `backend/target/surefire-reports/`. O escopo desta rodada foi a suíte unitária do backend e o empacotamento da API.
