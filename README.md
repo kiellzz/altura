@@ -23,8 +23,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kiellzz/nexo/actions/workflows/ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/kiellzz/nexo/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%2FCD" alt="Status do pipeline de CI/CD" />
+  <a href="https://github.com/kiellzz/altura/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/kiellzz/altura/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%2FCD" alt="Status do pipeline de CI/CD" />
   </a>
   <img src="https://img.shields.io/badge/Tests-JUnit%205-25A162?style=for-the-badge&logo=junit5&logoColor=white" alt="JUnit 5" />
   <img src="https://img.shields.io/badge/Database-PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
@@ -173,7 +173,7 @@ Para adicionar uma tela:
 ## 📂 Estrutura
 
 ```text
-nexo/
+altura/
 ├── .github/     # Workflows do GitHub Actions
 ├── backend/     # API Spring Boot, repositórios JDBC e testes
 │   └── src/
@@ -222,8 +222,8 @@ O projeto segue princípios de *Privacy by Design* (Lei nº 13.709/2018): coleta
 Para usar as mesmas versões do CI, instale Node.js 22 com npm e Java 17. Você também precisa do Maven 3.9+ e de um banco PostgreSQL.
 
 ```bash
-git clone https://github.com/kiellzz/nexo.git
-cd nexo
+git clone https://github.com/kiellzz/altura.git
+cd altura
 npm ci
 ```
 
@@ -308,7 +308,7 @@ Os relatórios do Maven Surefire ficam em `backend/target/surefire-reports/`, ap
 
 O workflow do **GitHub Actions** roda em pushes e pull requests para `main` e `master`, além de aceitar execução manual. Ele compila o frontend, executa `mvn --batch-mode verify` no backend, disponibiliza os artefatos e os relatórios Surefire e valida o build das duas imagens Docker. Em pushes para `main`, a etapa final registra a prontidão dos artefatos para publicação.
 
-A badge de CI/CD no início deste documento representa o status do workflow na branch `main`. Consulte as execuções e os logs em [GitHub Actions](https://github.com/kiellzz/nexo/actions).
+A badge de CI/CD no início deste documento representa o status do workflow na branch `main`. Consulte as execuções e os logs em [GitHub Actions](https://github.com/kiellzz/altura/actions).
 
 O frontend e a API possuem Dockerfiles independentes e configuração para produção. Consulte o passo a passo e o checklist em [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
