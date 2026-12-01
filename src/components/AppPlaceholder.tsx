@@ -8,14 +8,11 @@ import notificationsArtwork from '../assets/overview/notifications.svg?no-inline
 import connectionsArtwork from '../assets/quick-actions/conversations.svg?no-inline'
 import { useAuth } from '../auth/useAuth'
 import { carregarNotificacoes, contarNotificacoesNaoLidas, excluirTodasNotificacoes, marcarNotificacaoComoLida, marcarTodasNotificacoesComoLidas, type NotificationData } from '../lib/notificationApi'
-import { resetarDemo } from '../lib/demoApi'
-import { traduzirErroApi } from '../lib/apiErrors'
 import { subscribeRealtime } from '../lib/realtime'
 import { carregarResumoDashboard, type DashboardSummaryData } from '../lib/roundApi'
 import { DashboardArtwork } from './DashboardArtwork'
 import { OverviewMetricValue } from './OverviewMetricValue'
 import { QuickActionAsset } from './QuickActionAsset'
-import { useToast } from './ToastProvider'
 import { WorkspaceHeader } from './WorkspaceHeader'
 
 interface AppPlaceholderProps {
@@ -30,8 +27,6 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
   const [unreadCount, setUnreadCount] = useState(0)
   const [notificationsLoading, setNotificationsLoading] = useState(true)
   const [summary, setSummary] = useState<DashboardSummaryData | null>(null)
-  const [resettingDemo, setResettingDemo] = useState(false)
-  const { showError } = useToast()
 
   const refreshNotifications = useCallback(async (silent = false) => {
     if (!silent) setNotificationsLoading(true)
@@ -98,23 +93,9 @@ export function AppPlaceholder({ onExcluido }: AppPlaceholderProps) {
     }
   }
 
-  const resetDemo = async () => {
-    if (!usuario?.demo || resettingDemo) return
-    if (!window.confirm('Resetar a demonstração? Investimentos, propostas, mensagens e conexões entre as duas contas de teste voltarão ao estado inicial.')) return
-    setResettingDemo(true)
-    try {
-      await resetarDemo()
-      window.localStorage.removeItem(`altura:simulated-paid-proposals:${usuario.id}`)
-      window.location.reload()
-    } catch (error) {
-      showError(traduzirErroApi(error))
-      setResettingDemo(false)
-    }
-  }
-
   return (
     <main id="conteudo" className="dashboard-shell dashboard-shell--workspace">
-      <WorkspaceHeader onExcluido={onExcluido} onResetDemo={() => void resetDemo()} resettingDemo={resettingDemo} />
+      <WorkspaceHeader onExcluido={onExcluido} />
 
       <div className="dashboard-content">
         <section className="workspace-welcome" aria-labelledby="workspace-welcome-title">

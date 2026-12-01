@@ -1,4 +1,4 @@
-import { ChevronDown, LoaderCircle, LogOut, RotateCcw, Settings } from 'lucide-react'
+import { ChevronDown, LogOut, RotateCcw, Settings } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { signOut } from '../auth/authApi'
 import { useAuth } from '../auth/useAuth'
@@ -10,11 +10,9 @@ import { ThemeToggle } from './ThemeToggle'
 
 interface WorkspaceHeaderProps {
   onExcluido: () => void
-  onResetDemo: () => void
-  resettingDemo: boolean
 }
 
-export function WorkspaceHeader({ onExcluido, onResetDemo, resettingDemo }: WorkspaceHeaderProps) {
+export function WorkspaceHeader({ onExcluido }: WorkspaceHeaderProps) {
   const { usuario } = useAuth()
   const isStartup = usuario?.tipo === 'startup'
   const accountType = isStartup ? 'Startup' : 'Investidor'
@@ -135,12 +133,9 @@ export function WorkspaceHeader({ onExcluido, onResetDemo, resettingDemo }: Work
                 <span>Editar perfil</span>
               </a>
               {usuario?.demo && (
-                <button className="workspace-account-item" type="button" disabled={resettingDemo} onClick={() => {
-                  trigger.current?.focus()
-                  onResetDemo()
-                }}>
-                  {resettingDemo ? <LoaderCircle className="feed-spin" size={17} aria-hidden="true" /> : <RotateCcw size={17} aria-hidden="true" />}
-                  <span>{resettingDemo ? 'Resetando...' : 'Resetar demo'}</span>
+                <button className="workspace-account-item" type="button" disabled>
+                  <RotateCcw size={17} aria-hidden="true" />
+                  <span>Resetar demo</span>
                 </button>
               )}
               {usuario && !usuario.demo && (

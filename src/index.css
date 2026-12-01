@@ -1239,7 +1239,7 @@ html[data-theme='dark'] .dashboard-header.workspace-header {
 .workspace-account-item svg { flex: none; color: var(--workspace-muted); }
 .workspace-account-item--danger, .workspace-account-item--danger svg { color: var(--workspace-danger); }
 .workspace-account-item:hover:not(:disabled), .workspace-account-item:focus-visible { background: var(--workspace-hover); }
-.workspace-account-item:disabled { opacity: .65; cursor: wait; }
+.workspace-account-item:disabled { opacity: .65; cursor: not-allowed; }
 .workspace-account-signout { margin-block-start: 4px; padding-block-start: 4px; border-block-start: 1px solid var(--workspace-line); }
 
 .workspace-account-trigger:focus-visible,
